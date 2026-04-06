@@ -504,13 +504,7 @@ function Chatbot() {
       </div>
 
       {/* Fixed Home Button Overlay (moved slightly left to avoid clash) */}
-      <Link href="/dashboard/aboutus">
-        <div className="fixed top-4 right-4 z-50 md:hidden">
-          <button className="bg-white/50 backdrop-blur-sm hover:bg-white text-[#1b3a34] p-2 rounded-full shadow-md transition-all">
-            <IoHome size={24} />
-          </button>
-        </div>
-      </Link>
+    
     </div>
   );
 }

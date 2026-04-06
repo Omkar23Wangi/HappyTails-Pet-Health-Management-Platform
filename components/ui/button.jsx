@@ -35,11 +35,15 @@ const buttonVariants = cva(
   }
 )
 
+import { Loader2 } from "lucide-react"
+
 function Button({
   className,
   variant,
   size,
   asChild = false,
+  loading = false,
+  children,
   ...props
 }) {
   const Comp = asChild ? Slot : "button"
@@ -47,8 +51,14 @@ function Button({
   return (
     (<Comp
       data-slot="button"
-      className={cn(buttonVariants({ variant, size, className }))}
-      {...props} />)
+      className={cn(buttonVariants({ variant, size, className }), "relative overflow-hidden")}
+      disabled={loading || props.disabled}
+      {...props}>
+      {loading && (
+        <Loader2 className="mr-2 h-4 w-4 animate-spin shrink-0" />
+      )}
+      <span className={loading ? "opacity-70" : ""}>{children}</span>
+    </Comp>)
   );
 }
 
