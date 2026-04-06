@@ -292,22 +292,26 @@ function AboutUs() {
               whileInView={{ opacity: 1, scale: 1 }}
               transition={{ delay: 0.6 }}
               viewport={{ once: true }}
-              className="bg-[#1b3a34] text-[#fcf8ef] p-6 md:p-10 rounded-2xl md:rounded-3xl shadow-2xl relative overflow-hidden"
+              className="bg-[#1b3a34] text-[#fcf8ef] p-6 md:p-10 rounded-2xl md:rounded-3xl shadow-2xl relative overflow-hidden group"
             >
-              <div className="absolute top-0 right-0 p-4 opacity-10">
-                <Users className="w-20 h-20 md:w-32 md:h-32" />
+              {/* Refined Background Logo */}
+              <div className="absolute -bottom-20 -right-5 opacity-10 pointer-events-none group-hover:scale-110 transition-transform duration-1000">
+               <Image src="/whitelogo.png" alt="Decoration" width={400} height={400} className="object-contain"/>
               </div>
-              <p className="text-lg md:text-2xl font-light italic leading-relaxed relative z-10 mb-6 md:mb-0">
+
+              <p className="text-lg md:text-3xl font-light italic leading-relaxed relative z-10 mb-8 md:mb-12">
                 "Home is not where you live, it’s where an animal loves you without reason.
 That kind of love is what makes a family whole."
               </p>
-              <div className="mt-4 md:mt-6 flex items-center space-x-3 md:space-x-4">
-                <div className="w-10 h-10 md:w-12 md:h-12 bg-white/20 rounded-full flex items-center justify-center shrink-0">
-                  <PawPrint className="w-5 h-5 md:w-6 h-6" />
+              
+              <div className="mt-4 md:mt-8 flex flex-col md:flex-row items-center space-y-4 md:space-y-0 md:space-x-8 relative z-10 text-center md:text-left">
+                <div className="w-22 h-24 md:w-22 md:h-22 bg-white/10 rounded-full flex items-center justify-center shrink-0 border border-white/20 shadow-inner transition-transform duration-500">
+                  <Image src="/whitelogo.png" alt="Founder Logo" width={100} height={100} className="object-contain drop-shadow-xl" />
                 </div>
-                <div>
-                  <div className="font-bold text-sm md:text-base">Omkar M. VeershaivWangi</div>
-                  <div className="text-xs opacity-70">Founder, HappyTails</div>
+                <div className="flex flex-col items-center md:items-start">
+                  <div className="font-bold text-xl md:text-3xl tracking-tight">Omkar M. VeershaivWangi</div>
+                  <div className="text-base md:text-lg opacity-80 font-medium">Founder, HappyTails</div>
+                  <div className="mt-2 w-12 h-1 bg-orange-400 rounded-full group-hover:w-40 transition-all duration-1000 mx-auto md:mx-0" />
                 </div>
               </div>
             </motion.div>
