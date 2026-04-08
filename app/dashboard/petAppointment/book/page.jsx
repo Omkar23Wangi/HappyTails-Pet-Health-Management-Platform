@@ -2,7 +2,7 @@
 import React, { useState, useEffect, useRef, Suspense } from 'react'
 import { useUser } from "@clerk/nextjs";
 import { useRouter, useSearchParams } from 'next/navigation';
-import { FaUserMd, FaPaw, FaCalendarAlt, FaClock, FaFileDownload, FaArrowLeft } from 'react-icons/fa';
+import { FaUserMd, FaPaw, FaCalendarAlt, FaClock, FaFileDownload, FaArrowLeft, FaMapMarkerAlt } from 'react-icons/fa';
 import jsPDF from 'jspdf';
 import Image from 'next/image';
 import { useToast } from "@/components/ToastProvider";
@@ -223,7 +223,7 @@ function BookingPageContent() {
 
   const generatePDF = async (appointmentData) => {
     const doc = new jsPDF({ compress: true });
-    const logoBase64 = await getImageBase64('/logo.png', 400);
+    const logoBase64 = await getImageBase64('/logo2.png', 400);
     
     // Header
     doc.setFillColor(20, 150, 127);
@@ -238,9 +238,11 @@ function BookingPageContent() {
     doc.setTextColor(0, 0, 0);
     doc.setFontSize(10);
     doc.setFont(undefined, 'normal');
-    doc.text('HappyTails - Pet Health Partners', 150, 50, { align: 'right' });
-    doc.text('Karad, Maharashtra', 150, 55, { align: 'right' });
-    doc.text('Contact: +91 9876543210', 150, 60, { align: 'right' });
+    const clinicName = 'Happy Tails Care Center';
+    const clinicAddress = 'karve Naka, Karad, Maharashtra 415110';
+    doc.text(clinicName, 195, 50, { align: 'right' });
+    doc.text(clinicAddress, 195, 55, { align: 'right' });
+    doc.text('Contact: +91 9876543210', 195, 60, { align: 'right' });
     
     // Status Badge
     doc.setFontSize(14);
@@ -257,11 +259,11 @@ function BookingPageContent() {
     // Doctor & Date
     const doctorNameFormatted = doctor.name.startsWith('Dr.') ? doctor.name : `Dr. ${doctor.name}`;
     doc.text(`Doctor: ${doctorNameFormatted}`, 20, 80);
-    doc.text(`Date: ${new Date(selectedDate).toLocaleDateString()}`, 150, 80);
+    doc.text(`Date: ${new Date(selectedDate).toLocaleDateString()}`, 190, 80, { align: 'right' });
     
     // Pet & Owner
     doc.text(`Pet Name: ${selectedPet.petName}`, 20, 90);
-    doc.text(`Owner: ${selectedPet.ownerName}`, 150, 90);
+    doc.text(`Owner: ${selectedPet.ownerName}`, 190, 90, { align: 'right' });
     
     doc.line(20, 95, 190, 95);
     
@@ -441,7 +443,16 @@ Current Medications: ${selectedPet.currentMedications || 'None'}
               </div>
             </div>
 
-            <p className="text-gray-700 leading-relaxed">{doctor.description}</p>
+            <p className="text-gray-700 leading-relaxed mb-6">{doctor.description}</p>
+
+            {/* Hospital Address */}
+            <div className="flex items-start gap-3 p-3 bg-gray-50 rounded-xl mb-4 border border-gray-100">
+              <FaMapMarkerAlt className="text-red-500 mt-1 shrink-0" />
+              <div>
+                <p className="text-[#1b3a34] font-bold text-sm">Happy Tails Care Center</p>
+                <p className="text-gray-500 text-xs">Karve Naka, Karad, Maharashtra 415110</p>
+              </div>
+            </div>
 
             {/* Selected Date & Time Slot */}
             <div className="mt-6 p-4 bg-blue-50 rounded-lg">

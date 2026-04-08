@@ -1,7 +1,7 @@
 "use client"
 import React, { useState } from 'react'
 import { useRouter } from 'next/navigation';
-import { FaCalendarAlt, FaClock, FaUserMd, FaStethoscope, FaPaw, FaHistory, FaDownload, FaBriefcaseMedical } from 'react-icons/fa';
+import { FaCalendarAlt, FaClock, FaUserMd, FaStethoscope, FaPaw, FaHistory, FaDownload, FaBriefcaseMedical, FaMapMarkerAlt } from 'react-icons/fa';
 import Image from 'next/image';
 import jsPDF from 'jspdf';
 import { FaEye } from "react-icons/fa";
@@ -190,7 +190,7 @@ export default function AppointmentClient({ initialAppointments, userEmail }) {
    */
   const generatePDF = async (appointment) => {
     const doc = new jsPDF({ compress: true });
-    const logoBase64 = await getImageBase64('/logo.png', 400);
+    const logoBase64 = await getImageBase64('/logo2.png', 400);
     
     // Parse pet details
     let petDetails = {};
@@ -211,9 +211,11 @@ export default function AppointmentClient({ initialAppointments, userEmail }) {
     doc.setTextColor(0, 0, 0);
     doc.setFontSize(10);
     doc.setFont(undefined, 'normal');
-    doc.text('HappyTails - Pet Health Partners', 150, 50, { align: 'right' });
-    doc.text('Karad, Maharashtra', 150, 55, { align: 'right' });
-    doc.text('Contact: +91 9876543210', 150, 60, { align: 'right' });
+    const clinicName = 'Happy Tails Care Center';
+    const clinicAddress = 'karve Naka, Karad, Maharashtra 415110';
+    doc.text(clinicName, 195, 50, { align: 'right' });
+    doc.text(clinicAddress, 195, 55, { align: 'right' });
+    doc.text('Contact: +91 9876543210', 195, 60, { align: 'right' });
     
     // Status Badge
     doc.setFontSize(14);
@@ -230,11 +232,11 @@ export default function AppointmentClient({ initialAppointments, userEmail }) {
     // Doctor & Date
     const doctorNameFormatted = appointment.doctorName.startsWith('Dr.') ? appointment.doctorName : `Dr. ${appointment.doctorName}`;
     doc.text(`Doctor: ${doctorNameFormatted}`, 20, 80);
-    doc.text(`Date: ${new Date(appointment.appointmentDate).toLocaleDateString()}`, 150, 80);
+    doc.text(`Date: ${new Date(appointment.appointmentDate).toLocaleDateString()}`, 190, 80, { align: 'right' });
     
     // Pet & Owner
     doc.text(`Pet Name: ${appointment.petName}`, 20, 90);
-    doc.text(`Owner: ${appointment.ownerName}`, 150, 90);
+    doc.text(`Owner: ${appointment.ownerName}`, 190, 90, { align: 'right' });
     
     doc.line(20, 95, 190, 95);
     
@@ -303,7 +305,7 @@ export default function AppointmentClient({ initialAppointments, userEmail }) {
    */
   const generatePrescriptionPDF = async (appointment) => {
     const doc = new jsPDF({ compress: true });
-    const logoBase64 = await getImageBase64('/logo.png', 400);
+    const logoBase64 = await getImageBase64('/logo2.png', 400);
     
     // Header
     doc.setFillColor(20, 150, 127);
@@ -318,9 +320,11 @@ export default function AppointmentClient({ initialAppointments, userEmail }) {
     doc.setTextColor(0, 0, 0);
     doc.setFontSize(10);
     doc.setFont(undefined, 'normal');
-    doc.text('HappyTails - Pet Health Partners', 150, 50, { align: 'right' });
-    doc.text('Karad, Maharashtra', 150, 55, { align: 'right' });
-    doc.text('Contact: +91 9876543210', 150, 60, { align: 'right' });
+    const clinicName = 'Happy Tails Care Center';
+    const clinicAddress = 'karve Naka, Karad, Maharashtra 415110';
+    doc.text(clinicName, 195, 50, { align: 'right' });
+    doc.text(clinicAddress, 195, 55, { align: 'right' });
+    doc.text('Contact: +91 9876543210', 195, 60, { align: 'right' });
     
     // Rx Symbol
     doc.setFontSize(30);
@@ -335,9 +339,9 @@ export default function AppointmentClient({ initialAppointments, userEmail }) {
     doc.setFont(undefined, 'bold');
     const doctorNameFormattedPresc = appointment.doctorName.startsWith('Dr.') ? appointment.doctorName : `Dr. ${appointment.doctorName}`;
     doc.text(`Doctor: ${doctorNameFormattedPresc}`, 20, 80);
-    doc.text(`Date: ${new Date().toLocaleDateString()}`, 150, 80);
+    doc.text(`Date: ${new Date().toLocaleDateString()}`, 190, 80, { align: 'right' });
     doc.text(`Pet Name: ${appointment.petName}`, 20, 90);
-    doc.text(`Owner: ${appointment.ownerName}`, 150, 90);
+    doc.text(`Owner: ${appointment.ownerName}`, 190, 90, { align: 'right' });
     
     doc.line(20, 95, 190, 95);
     
@@ -402,6 +406,19 @@ export default function AppointmentClient({ initialAppointments, userEmail }) {
         </div>
 
         <div className="bg-white rounded-2xl shadow-xl p-5 sm:p-8 mb-8">
+          <div className="mb-6 pb-6 border-b border-gray-100">
+            <div className="flex flex-col sm:flex-row items-center sm:items-start gap-3 text-center sm:text-left">
+              <div className="p-3 bg-red-100 text-red-600 rounded-full shrink-0">
+                <FaMapMarkerAlt className="text-xl" />
+              </div>
+              <div>
+                <p className="text-[#1b3a34] font-bold text-lg leading-tight mb-1">Happy Tails Care Center</p>
+                <p className="text-gray-500 text-sm sm:text-base leading-snug">
+                  Karve Naka, Karad, Maharashtra 415110
+                </p>
+              </div>
+            </div>
+          </div>
           <div className='flex flex-col md:flex-row items-center justify-between gap-8'>
             <div className="w-full md:w-2/3">
               <h2 className="text-xl sm:text-2xl font-bold text-[#1b3a34] mb-6 flex items-center gap-2">
@@ -534,90 +551,189 @@ export default function AppointmentClient({ initialAppointments, userEmail }) {
               <p className="text-gray-500 text-lg">No appointments yet. Book your first appointment!</p>
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="min-w-full table-auto">
-                <thead className="bg-[#1b3a34] text-[#fcf8ef]">
-                  <tr>
-                    <th className="px-4 py-3 text-left text-sm font-semibold">Date</th>
-                    <th className="px-4 py-3 text-left text-sm font-semibold">Time</th>
-                    <th className="px-4 py-3 text-left text-sm font-semibold">Pet Name</th>
-                    <th className="px-4 py-3 text-left text-sm font-semibold">Doctor</th>
-                    <th className="px-4 py-3 text-left text-sm font-semibold">Problem</th>
-                    <th className="px-4 py-3 text-left text-sm font-semibold">Status</th>
-                    <th className="px-4 py-3 text-left text-sm font-semibold">Medicines</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-200">
-                  {appointments.map((appointment, index) => (
-                    <tr
-                      key={appointment.id}
-                      className={`${index % 2 === 0 ? 'bg-gray-50' : 'bg-white'} hover:bg-blue-50 transition-colors ${appointment.hasNewStatus ? 'border-l-4 border-yellow-500' : ''}`}
-                    >
-                      <td className="px-4 py-3 text-sm text-gray-900">
-                        {formatAppointmentDate(appointment.appointmentDate)}
-                        {appointment.hasNewStatus && (
-                          <span className="ml-2 px-2 py-1 bg-yellow-100 text-yellow-800 text-xs rounded-full">
-                            NEW
-                          </span>
-                        )}
-                      </td>
-                      <td className="px-4 py-3 text-sm text-gray-700">{appointment.appointmentTime}</td>
-                      <td className="px-4 py-3 text-sm font-medium text-gray-900">
-                        {appointment.petName}
-                      </td>
-                      <td className="px-4 py-3 text-sm text-gray-700">{appointment.doctorName}</td>
-                      <td className="px-4 py-3 text-sm text-gray-700">
-                        <span className="line-clamp-1">{appointment.petProblem}</span>
-                      </td>
-                      <td className="px-4 py-3 text-sm">
-                        <span
-                          className={`px-3 py-1 rounded-full text-xs font-semibold ${
-                            appointment.status === 'confirmed'
-                              ? 'bg-green-100 text-green-800'
-                              : appointment.status === 'pending'
-                              ? 'bg-yellow-100 text-yellow-800'
-                              : appointment.status === 'completed'
-                              ? 'bg-blue-100 text-blue-800'
-                              : 'bg-red-100 text-red-800'
-                          }`}
-                        >
-                          {appointment.status?.toUpperCase()}
-                        </span>
-                        <button
-                          onClick={() => generatePDF(appointment)}
-                          className="ml-2 px-2 py-1 bg-purple-500 text-[#fcf8ef] text-xs rounded-lg hover:bg-purple-600 transition-colors"
-                          title="Download PDF"
-                        >
-                          <FaDownload className="inline" />
-                        </button>
-                      </td>
-                      <td className="px-4 py-3 text-sm">
-                        <div className="flex items-center gap-2">
-                          {appointment.status === 'completed' && appointment.medicines && appointment.medicines.length > 0 && (
-                            <>
-                              <button
-                                onClick={() => viewMedicines(appointment)}
-                                className="w-8 h-8 flex items-center justify-center bg-[#1b3a34] text-[#fcf8ef] rounded-full hover:bg-[#0d7a6a] transition-all transform hover:scale-110 shadow-sm"
-                                title="View Medicines"
-                              >
-                                <FaEye size={14} />
-                              </button>
-                              <button
-                                onClick={() => generatePrescriptionPDF(appointment)}
-                                className="w-8 h-8 flex items-center justify-center bg-green-600 text-[#fcf8ef] rounded-full hover:bg-green-700 transition-all transform hover:scale-110 shadow-sm"
-                                title="Download Prescription"
-                              >
-                                <GiMedicines size={16} />
-                              </button>
-                            </>
-                          )}
-                        </div>
-                      </td>
+            <>
+              {/* Desktop Table View */}
+              <div className="hidden md:block overflow-x-auto">
+                <table className="min-w-full table-auto">
+                  <thead className="bg-[#1b3a34] text-[#fcf8ef]">
+                    <tr>
+                      <th className="px-4 py-3 text-left text-sm font-semibold">Date</th>
+                      <th className="px-4 py-3 text-left text-sm font-semibold">Time</th>
+                      <th className="px-4 py-3 text-left text-sm font-semibold">Pet Name</th>
+                      <th className="px-4 py-3 text-left text-sm font-semibold">Doctor</th>
+                      <th className="px-4 py-3 text-left text-sm font-semibold">Problem</th>
+                      <th className="px-4 py-3 text-left text-sm font-semibold">Status</th>
+                      <th className="px-4 py-3 text-left text-sm font-semibold">Medicines</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody className="divide-y divide-gray-200">
+                    {appointments.map((appointment, index) => (
+                      <tr
+                        key={appointment.id}
+                        className={`${index % 2 === 0 ? 'bg-gray-50' : 'bg-white'} hover:bg-blue-50 transition-colors ${appointment.hasNewStatus ? 'border-l-4 border-yellow-500' : ''}`}
+                      >
+                        <td className="px-4 py-3 text-sm text-gray-900">
+                          {formatAppointmentDate(appointment.appointmentDate)}
+                          {appointment.hasNewStatus && (
+                            <span className="ml-2 px-2 py-1 bg-yellow-100 text-yellow-800 text-xs rounded-full">
+                              NEW
+                            </span>
+                          )}
+                        </td>
+                        <td className="px-4 py-3 text-sm text-gray-700">{appointment.appointmentTime}</td>
+                        <td className="px-4 py-3 text-sm font-medium text-gray-900">
+                          {appointment.petName}
+                        </td>
+                        <td className="px-4 py-3 text-sm text-gray-700">{appointment.doctorName}</td>
+                        <td className="px-4 py-3 text-sm text-gray-700">
+                          <span className="line-clamp-1">{appointment.petProblem}</span>
+                        </td>
+                        <td className="px-4 py-3 text-sm">
+                          <div className="flex items-center gap-2">
+                            <span
+                              className={`w-28 text-center py-1 rounded-full text-xs font-semibold ${
+                                appointment.status === 'confirmed'
+                                  ? 'bg-green-100 text-green-800'
+                                  : appointment.status === 'pending'
+                                  ? 'bg-yellow-100 text-yellow-800'
+                                  : appointment.status === 'completed'
+                                  ? 'bg-blue-100 text-blue-800'
+                                  : 'bg-red-100 text-red-800'
+                              }`}
+                            >
+                              {appointment.status?.toUpperCase()}
+                            </span>
+                            <button
+                              onClick={() => generatePDF(appointment)}
+                              className="px-2 py-1 bg-purple-500 text-[#fcf8ef] text-sm rounded-lg hover:bg-purple-600 transition-colors shadow-sm"
+                              title="Download PDF"
+                            >
+                              <FaDownload size={14} />
+                            </button>
+                          </div>
+                        </td>
+                        <td className="px-4 py-3 text-sm">
+                          <div className="flex items-center gap-2">
+                            {appointment.status === 'completed' && appointment.medicines && appointment.medicines.length > 0 && (
+                              <>
+                                <button
+                                  onClick={() => viewMedicines(appointment)}
+                                  className="w-8 h-8 flex items-center justify-center bg-[#1b3a34] text-[#fcf8ef] rounded-full hover:bg-[#0d7a6a] transition-all transform hover:scale-110 shadow-sm"
+                                  title="View Medicines"
+                                >
+                                  <FaEye size={14} />
+                                </button>
+                                <button
+                                  onClick={() => generatePrescriptionPDF(appointment)}
+                                  className="w-8 h-8 flex items-center justify-center bg-green-600 text-[#fcf8ef] rounded-full hover:bg-green-700 transition-all transform hover:scale-110 shadow-sm"
+                                  title="Download Prescription"
+                                >
+                                  <GiMedicines size={16} />
+                                </button>
+                              </>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Mobile Card View */}
+              <div className="md:hidden space-y-4">
+                {appointments.map((appointment) => (
+                  <div 
+                    key={appointment.id}
+                    className={`bg-white rounded-xl border-2 p-4 shadow-sm active:scale-95 transition-all ${appointment.hasNewStatus ? 'border-yellow-400 bg-yellow-50/30' : 'border-gray-100'}`}
+                  >
+                    <div className="flex justify-between items-start mb-4">
+                      <div className="flex items-center gap-3">
+                        <div className="p-2 bg-[#1b3a34]/10 rounded-lg text-[#1b3a34]">
+                          <FaPaw size={20} />
+                        </div>
+                        <div>
+                          <h3 className="font-bold text-[#1b3a34] text-lg uppercase leading-tight">
+                            {appointment.petName}
+                          </h3>
+                          <div className="flex items-center gap-1 text-xs text-gray-500 mt-0.5">
+                            <FaCalendarAlt size={10} />
+                            <span>{formatAppointmentDate(appointment.appointmentDate)}</span>
+                          </div>
+                        </div>
+                      </div>
+                      <span
+                        className={`px-3 py-1 rounded-full text-[10px] font-bold tracking-wider ${
+                          appointment.status === 'confirmed'
+                            ? 'bg-green-500 text-white'
+                            : appointment.status === 'pending'
+                            ? 'bg-yellow-500 text-white'
+                            : appointment.status === 'completed'
+                            ? 'bg-blue-500 text-white'
+                            : 'bg-red-500 text-white'
+                        }`}
+                      >
+                        {appointment.status?.toUpperCase()}
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4 mb-4 text-sm">
+                      <div className="space-y-2">
+                        <div className="flex items-center gap-2 text-gray-600">
+                          <FaUserMd className="text-[#1b3a34] shrink-0" />
+                          <span className="truncate">{appointment.doctorName}</span>
+                        </div>
+                        <div className="flex items-center gap-2 text-gray-600">
+                          <FaClock className="text-[#1b3a34] shrink-0" />
+                          <span>{appointment.appointmentTime}</span>
+                        </div>
+                      </div>
+                      <div className="p-2 bg-[#fcf8ef] rounded-lg border border-[#1b3a34]/5">
+                        <p className="text-[10px] text-[#1b3a34] font-bold uppercase mb-1 flex items-center gap-1">
+                          <FaStethoscope size={10} /> Problem
+                        </p>
+                        <p className="text-xs text-gray-700 line-clamp-2 leading-relaxed italic">
+                          "{appointment.petProblem}"
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between pt-3 border-t border-gray-100">
+                      <div className="flex items-center gap-2">
+                        {appointment.status === 'completed' && appointment.medicines && appointment.medicines.length > 0 && (
+                          <>
+                            <button
+                              onClick={() => viewMedicines(appointment)}
+                              className="px-3 py-1.5 bg-[#1b3a34] text-[#fcf8ef] rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-sm active:scale-90 transition-transform"
+                            >
+                              <FaEye /> Meds
+                            </button>
+                            <button
+                              onClick={() => generatePrescriptionPDF(appointment)}
+                              className="px-3 py-1.5 bg-green-600 text-[#fcf8ef] rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-sm active:scale-90 transition-transform"
+                            >
+                              <GiMedicines /> Rx
+                            </button>
+                          </>
+                        )}
+                      </div>
+                      <button
+                        onClick={() => generatePDF(appointment)}
+                        className="px-3 py-1.5 bg-purple-500 text-[#fcf8ef] rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-sm active:scale-90 transition-transform"
+                      >
+                        <FaDownload /> Report
+                      </button>
+                    </div>
+
+                    {appointment.hasNewStatus && (
+                      <div className="mt-3 py-1 bg-yellow-100 text-yellow-800 text-[10px] font-bold text-center rounded uppercase tracking-tighter">
+                        Recently Updated by Doctor
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </>
           )}
         </div>
 

@@ -364,7 +364,7 @@ function DoctorDashboard() {
    */
   const generateUpdatedPDF = async (appointment) => {
     const doc = new jsPDF({ compress: true });
-    const logoBase64 = await getImageBase64('/logo.png', 400); // Resize logo for PDF
+    const logoBase64 = await getImageBase64('/logo2.png', 400); // Resize logo for PDF
     
     // Parse pet details
     let petDetails = {};
@@ -391,9 +391,11 @@ function DoctorDashboard() {
     doc.setTextColor(0, 0, 0);
     doc.setFontSize(10);
     doc.setFont(undefined, 'normal');
-    doc.text('HappyTails - Pet Health Partners', 150, 50, { align: 'right' });
-    doc.text('Karad, Maharashtra', 150, 55, { align: 'right' });
-    doc.text('Contact: +91 9876543210', 150, 60, { align: 'right' });
+    const clinicName = 'Happy Tails Care Center';
+    const clinicAddress = 'karve Naka, Karad, Maharashtra 415110';
+    doc.text(clinicName, 195, 50, { align: 'right' });
+    doc.text(clinicAddress, 195, 55, { align: 'right' });
+    doc.text('Contact: +91 9876543210', 195, 60, { align: 'right' });
     
     // Status Badge
     doc.setFontSize(14);
@@ -409,11 +411,11 @@ function DoctorDashboard() {
     
     // Doctor & Date
     doc.text(`Doctor: ${appointment.doctorName.startsWith('Dr.') ? appointment.doctorName : `Dr. ${appointment.doctorName}`}`, 20, 80);
-    doc.text(`Date: ${new Date(appointment.appointmentDate).toLocaleDateString()}`, 150, 80);
+    doc.text(`Date: ${new Date(appointment.appointmentDate).toLocaleDateString()}`, 190, 80, { align: 'right' });
     
     // Pet & Owner
     doc.text(`Pet Name: ${appointment.petName}`, 20, 90);
-    doc.text(`Owner: ${appointment.ownerName}`, 150, 90);
+    doc.text(`Owner: ${appointment.ownerName}`, 190, 90, { align: 'right' });
     
     doc.line(20, 95, 190, 95);
     
@@ -807,7 +809,7 @@ function DoctorDashboard() {
    */
   const generatePrescriptionPDF = async (appointment) => {
     const doc = new jsPDF({ compress: true });
-    const logoBase64 = await getImageBase64('/logo.png', 400);
+    const logoBase64 = await getImageBase64('/logo2.png', 400);
     
     // Header
     doc.setFillColor(20, 150, 127);
@@ -822,9 +824,11 @@ function DoctorDashboard() {
     doc.setTextColor(0, 0, 0);
     doc.setFontSize(10);
     doc.setFont(undefined, 'normal');
-    doc.text('HappyTails - Pet Health Partners', 150, 50, { align: 'right' });
-    doc.text('Karad, Maharashtra', 150, 55, { align: 'right' });
-    doc.text('Contact: +91 9876543210', 150, 60, { align: 'right' });
+    const clinicName = 'Happy Tails Care Center';
+    const clinicAddress = 'karve Naka, Karad, Maharashtra 415110';
+    doc.text(clinicName, 195, 50, { align: 'right' });
+    doc.text(clinicAddress, 195, 55, { align: 'right' });
+    doc.text('Contact: +91 9876543210', 195, 60, { align: 'right' });
     
     // Rx Symbol
     doc.setFontSize(30);
@@ -839,10 +843,10 @@ function DoctorDashboard() {
     doc.setFont(undefined, 'bold');
     const docName = appointment.doctorName.startsWith('Dr.') ? appointment.doctorName : `Dr. ${appointment.doctorName}`;
     doc.text(`Doctor: ${docName}`, 20, 80);
-    doc.text(`Date: ${new Date().toLocaleDateString()}`, 150, 80);
+    doc.text(`Date: ${new Date().toLocaleDateString()}`, 190, 80, { align: 'right' });
     
     doc.text(`Pet Name: ${appointment.petName}`, 20, 90);
-    doc.text(`Owner: ${appointment.ownerName}`, 150, 90);
+    doc.text(`Owner: ${appointment.ownerName}`, 190, 90, { align: 'right' });
     
     doc.line(20, 95, 190, 95);
     
@@ -1819,7 +1823,7 @@ function DoctorDashboard() {
                       Processing...
                     </>
                   ) : (
-                    <>Confirm Deduction</>
+                    <>Confirm</>
                   )}
                 </button>
               </div>
