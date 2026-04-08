@@ -6,6 +6,7 @@ import Image from 'next/image';
 import jsPDF from 'jspdf';
 import { FaEye } from "react-icons/fa";
 import { GiMedicines } from "react-icons/gi";
+import { useToast } from "@/components/ToastProvider";
 
 const getImageBase64 = (url, maxWidth = 800) => {
   return new Promise((resolve) => {
@@ -75,6 +76,8 @@ const doctors = [
 ];
 
 export default function AppointmentClient({ initialAppointments, userEmail }) {
+  const { showToast } = useToast();
+
   const router = useRouter();
   const [selectedDate, setSelectedDate] = useState('');
   const [selectedTimeSlot, setSelectedTimeSlot] = useState('');
@@ -119,7 +122,7 @@ export default function AppointmentClient({ initialAppointments, userEmail }) {
 
   const handleBookAppointment = (doctor) => {
     if (!selectedDate) {
-      alert('Please select a date first!');
+      showToast('Please select a date first!', 'warning');
       return;
     }
     router.push(`/dashboard/petAppointment/book?doctorId=${doctor.id}&date=${selectedDate}&timeSlot=${selectedTimeSlot}`);

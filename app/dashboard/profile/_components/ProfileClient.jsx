@@ -1,6 +1,7 @@
 "use client";
 import React, { useState } from "react";
 import { FaPaw, FaFeatherAlt, FaEdit, FaTrash, FaEye, FaCamera, FaUpload } from "react-icons/fa";
+import { useToast } from "@/components/ToastProvider";
 import Image from "next/image";
 
 export default function ProfileClient({ initialProfiles, userEmail, userName }) {
@@ -19,6 +20,8 @@ export default function ProfileClient({ initialProfiles, userEmail, userName }) 
   const [uploadedImageUrl, setUploadedImageUrl] = useState('');
   const [previewUrl, setPreviewUrl] = useState('');
   const [isUploading, setIsUploading] = useState(false);
+  const { showToast } = useToast();
+
 
   const [isEditing, setIsEditing] = useState(false);
   const [editingId, setEditingId] = useState(null);
@@ -110,7 +113,7 @@ export default function ProfileClient({ initialProfiles, userEmail, userName }) 
         if (!submissionData.petName) missing.push('Pet Name');
         if (!submissionData.species) missing.push('Species');
         if (!finalOwnerName) missing.push('Owner Name');
-        alert(`Please fill in the required fields: ${missing.join(', ')}`);
+        showToast(`Please fill in required fields: ${missing.join(', ')}`, 'warning');
         setLoading(false);
         return;
       }
@@ -123,27 +126,27 @@ export default function ProfileClient({ initialProfiles, userEmail, userName }) 
       const data = await response.json();
       
       if (data.success) {
-        alert(isEditing ? 'Pet profile updated successfully!' : 'Pet profile created successfully!');
+        showToast(isEditing ? 'Pet profile updated successfully!' : 'Pet profile created successfully!');
         cancelEdit();
         fetchProfiles();
       } else {
-        alert(`Error: ${data.error || 'Failed to process request'}`);
+        showToast(`Error: ${data.error || 'Failed to process request'}`, 'error');
       }
     } catch (error) {
-      alert('Error processing request: ' + error.message);
+      showToast('Error processing request: ' + error.message, 'error');
     }
     setLoading(false);
   };
 
   const deleteProfile = async (id) => {
     if (!userEmail) {
-      alert('You must be logged in to delete profiles');
+      showToast('You must be logged in to delete profiles', 'error');
       return;
     }
     
     const profileToDelete = profiles.find(p => p.id === id);
     if (profileToDelete && profileToDelete.ownerEmail !== userEmail) {
-      alert('You can only delete your own pet profiles');
+      showToast('You can only delete your own pet profiles', 'error');
       return;
     }
     
@@ -152,11 +155,11 @@ export default function ProfileClient({ initialProfiles, userEmail, userName }) 
         const response = await fetch(`/api/pet-profiles?id=${id}`, { method: 'DELETE' });
         const data = await response.json();
         if (data.success) {
-          alert('Profile deleted successfully!');
+          showToast('Profile deleted successfully!');
           fetchProfiles();
         }
       } catch (error) {
-        alert('Error deleting profile');
+        showToast('Error deleting profile', 'error');
       }
     }
   };
@@ -193,12 +196,12 @@ export default function ProfileClient({ initialProfiles, userEmail, userName }) 
       if (data?.secure_url) {
         setUploadedImageUrl(data.secure_url);
         setPreviewUrl(data.secure_url);
-        alert('Image uploaded successfully!');
+        showToast('Image uploaded successfully!');
       } else {
-        alert('Upload failed. Please try again.');
+        showToast('Upload failed. Please try again.', 'error');
       }
     } catch (error) {
-      alert('Error uploading image: ' + error.message);
+      showToast('Error uploading image: ' + error.message, 'error');
     } finally {
       setIsUploading(false);
     }

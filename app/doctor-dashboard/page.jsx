@@ -10,6 +10,7 @@ import {
 import jsPDF from 'jspdf';
 import Image from 'next/image';
 import { GiMedicines } from "react-icons/gi";
+import { useToast } from "@/components/ToastProvider";
 
 // Add the getImageBase64 function directly to this file
 const getImageBase64 = (url, maxWidth = 800) => {
@@ -73,6 +74,8 @@ function DoctorDashboard() {
   const [selectedDisease, setSelectedDisease] = useState(null); // Disease
   const [emergencyAlerts, setEmergencyAlerts] = useState([]);
   const [loadingEmergencies, setLoadingEmergencies] = useState(false);
+  const { showToast } = useToast();
+
   
   // Billing and points
   const [showBillingModal, setShowBillingModal] = useState(false);
@@ -139,14 +142,14 @@ function DoctorDashboard() {
       });
       const data = await res.json();
       if (data.success) {
-        alert(`Successfully sent ${data.count} collected records to Main Doctor (omkar@happytails.com)!`);
+        showToast(`Successfully sent ${data.count} collected records to Main Doctor (omkar@happytails.com)!`);
         fetchCollectedPoints(); // Refresh table
       } else {
-        alert('Failed to transfer points.');
+        showToast('Failed to transfer points.', 'error');
       }
     } catch (e) {
       console.error(e);
-      alert('Error transferring points.');
+      showToast('Error transferring points.', 'error');
     }
   };
 
@@ -177,14 +180,14 @@ function DoctorDashboard() {
       
       const data = await response.json();
       if (data.success) {
-        alert('Emergency marked as completed!');
+        showToast('Emergency marked as completed!');
         fetchEmergencyAlerts(); // Refresh alert list
       } else {
-        alert('Failed to update status: ' + data.error);
+        showToast('Failed to update status: ' + data.error, 'error');
       }
     } catch (error) {
       console.error('Error resolving emergency:', error);
-      alert('Error updating emergency status');
+      showToast('Error updating emergency status', 'error');
     } finally {
       setLoadingEmergencies(false);
     }
@@ -256,14 +259,14 @@ function DoctorDashboard() {
       const data = await response.json();
       
       if (data.success) {
-        alert(`Appointment status updated to ${newStatus.toUpperCase()}!`);
+        showToast(`Appointment status updated to ${newStatus.toUpperCase()}!`);
         fetchAppointments(); // Refresh appointments
       } else {
-        alert('Failed to update status: ' + data.error);
+        showToast('Failed to update status: ' + data.error, 'error');
       }
     } catch (error) {
       console.error('Error updating status:', error);
-      alert('Error updating status');
+      showToast('Error updating status', 'error');
     } finally {
       setLoading(false);
     }
@@ -289,7 +292,7 @@ function DoctorDashboard() {
   const handleDeductPoints = async () => {
     if (!pointsToDeduct || pointsToDeduct <= 0) return;
     if (pointsToDeduct > userPointsBalance) {
-      alert("Cannot deduct more points than the user has available.");
+      showToast("Cannot deduct more points than the user has available.", 'warning');
       return;
     }
     try {
@@ -338,18 +341,18 @@ function DoctorDashboard() {
           console.warn('Failed to update pointsDeducted flag', patchErr);
         }
 
-        alert('Points deducted successfully!');
+        showToast('Points deducted successfully!');
         fetchAppointments(); // Refresh local list and flag
         fetchCollectedPoints(); // Refresh backend ledger
         setUserPointsBalance(data.data.points);
         setPointsToDeduct('');
         setShowBillingModal(false);
       } else {
-        alert('Failed to deduct points: ' + data.error);
+        showToast('Failed to deduct points: ' + data.error, 'error');
       }
     } catch (e) {
       console.error(e);
-      alert('Error deducting points.');
+      showToast('Error deducting points.', 'error');
     } finally {
       setLoading(false);
     }
@@ -480,6 +483,7 @@ function DoctorDashboard() {
    */
   const handleLogout = () => {
     if (confirm('Are you sure you want to logout?')) {
+      showToast('Logging out...', 'info');
       localStorage.removeItem('doctorAuth');
       router.push('/doctor-login');
     }
@@ -743,6 +747,7 @@ function DoctorDashboard() {
    */
   const addMedicine = (medicine) => {
     setMedicines(prev => [...prev, { ...medicine, dosage: '', duration: '' }]);
+    showToast(`${medicine.name} added to prescription`, 'success');
   };
 
   /**
@@ -781,17 +786,17 @@ function DoctorDashboard() {
       });
 
       const data = await response.json();
-      
+    
       if (data.success) {
-        alert('Medicines saved successfully!');
+        showToast('Medicines saved successfully!');
         setShowMedicineModal(false);
         fetchAppointments(); // Refresh appointments to show updated data
       } else {
-        alert('Failed to save medicines: ' + data.error);
+        showToast('Failed to save medicines: ' + data.error, 'error');
       }
     } catch (error) {
       console.error('Error saving medicines:', error);
-      alert('Error saving medicines');
+      showToast('Error saving medicines', 'error');
     } finally {
       setLoading(false);
     }
@@ -2017,7 +2022,7 @@ function DoctorDashboard() {
                           <div key={index} className="p-4 bg-gray-50 rounded-2xl border border-gray-200 relative group animate-slideRight">
                             <button
                               onClick={() => removeMedicine(index)}
-                              className="absolute -top-2 -right-2 w-6 h-6 bg-red-500 text-white rounded-full flex items-center justify-center font-bold text-xs shadow-md opacity-0 group-hover:opacity-100 transition-opacity active:scale-90"
+                              className="absolute -top-2 -right-2 w-6 h-6 bg-red-500 text-white rounded-full flex items-center justify-center font-bold text-xs shadow-md opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity active:scale-90"
                             >
                               ×
                             </button>
@@ -2058,15 +2063,15 @@ function DoctorDashboard() {
               </div>
             </div>
 
-            <div className="p-6 bg-white border-t border-gray-100">
+            <div className="p-4 sm:p-6 bg-white border-t border-gray-100">
               <div className="flex flex-col sm:flex-row gap-4 items-center justify-between">
                 <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest max-w-[200px] text-center sm:text-left">
                   Please review all medications before finalizing this prescription.
                 </p>
-                <div className="flex gap-3 w-full sm:w-auto">
+                <div className="flex flex-wrap sm:flex-nowrap gap-2 sm:gap-3 w-full sm:w-auto justify-center sm:justify-end">
                   <button
                     onClick={() => setShowMedicineModal(false)}
-                    className="flex-grow sm:flex-none px-8 py-4 text-gray-500 font-bold hover:bg-gray-50 rounded-2xl transition-all"
+                    className="flex-grow sm:flex-none px-4 sm:px-8 py-3 sm:py-4 text-gray-500 font-bold hover:bg-gray-50 rounded-2xl transition-all text-sm sm:text-base"
                     disabled={loading}
                   >
                     Cancel
@@ -2074,14 +2079,14 @@ function DoctorDashboard() {
                   {medicines.length > 0 && (
                     <button
                       onClick={() => generatePrescriptionPDF({...selectedMedicineAppointment, medicines})}
-                      className="px-6 py-4 bg-green-600 text-white rounded-2xl font-bold hover:shadow-xl active:scale-95 transition-all flex items-center justify-center gap-2"
+                      className="flex-grow sm:flex-none px-4 sm:px-6 py-3 sm:py-4 bg-green-600 text-white rounded-2xl font-bold hover:shadow-xl active:scale-95 transition-all flex items-center justify-center gap-2 text-sm sm:text-base"
                     >
                       <FaDownload /> Prescription
                     </button>
                   )}
                   <button
                     onClick={saveMedicines}
-                    className="flex-grow sm:flex-none px-12 py-4 bg-[#1b3a34] text-white rounded-2xl font-black shadow-xl hover:shadow-2xl active:scale-95 transition-all disabled:opacity-50"
+                    className="flex-grow sm:flex-none px-6 sm:px-12 py-3 sm:py-4 bg-[#1b3a34] text-white rounded-2xl font-black shadow-xl hover:shadow-2xl active:scale-95 transition-all disabled:opacity-50 text-sm sm:text-base"
                     disabled={loading}
                   >
                     {loading ? 'Processing...' : 'SAVE & FINALIZE'}

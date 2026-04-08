@@ -9,11 +9,14 @@ import ChatMessage from "./_component/ChatMessage";
 import { useUser } from "@clerk/nextjs";
 import { Info } from "@/app/_components/_context/Info";
 import Image from "next/image";
+import { useToast } from "@/components/ToastProvider";
 
 function Chatbot() {
   const { user } = useUser();
   const inputRef = useRef();
   const ChatbodyRef = useRef();
+  const { showToast } = useToast();
+
   
   // Chat States
   const [inputValue, setInputValue] = useState("");
@@ -335,7 +338,7 @@ function Chatbot() {
       }, 300);
 
     } catch (err) {
-      alert("Error pushing request: " + err.message);
+      showToast("Error processing request: " + err.message, 'error');
     } finally {
       setIsUploading(false);
     }

@@ -34,6 +34,7 @@ export const metadata = {
 };
 
 import NextTopLoader from 'nextjs-toploader';
+import { ToastProvider } from "@/components/ToastProvider";
 
 export default function RootLayout({ children }) {
   return (
@@ -53,7 +54,9 @@ export default function RootLayout({ children }) {
           speed={200}
           shadow="0 0 10px #1b3a34,0 0 5px #1b3a34"
         />
-        {children}
+        <ToastProvider>
+          {children}
+        </ToastProvider>
       </body>
     </html>
     </ClerkProvider>

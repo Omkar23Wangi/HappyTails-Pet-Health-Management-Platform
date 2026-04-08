@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { FaUserMd, FaPaw, FaCalendarAlt, FaClock, FaFileDownload, FaArrowLeft } from 'react-icons/fa';
 import jsPDF from 'jspdf';
 import Image from 'next/image';
+import { useToast } from "@/components/ToastProvider";
 
 // Add the getImageBase64 function directly to this file
 const getImageBase64 = (url, maxWidth = 800) => {
@@ -83,6 +84,8 @@ function BookingPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const doctorId = searchParams.get('doctorId');
+  const { showToast } = useToast();
+
 
   const [doctor, setDoctor] = useState(null);
   const [selectedDate, setSelectedDate] = useState('');
@@ -295,17 +298,17 @@ function BookingPageContent() {
     e.preventDefault();
 
     if (!selectedPet) {
-      alert('Please select a pet profile!');
+      showToast('Please select a pet profile!', 'warning');
       return;
     }
 
     if (!selectedTime) {
-      alert('Please select an appointment time!');
+      showToast('Please select an appointment time!', 'warning');
       return;
     }
 
     if (!petProblem.trim()) {
-      alert('Please describe the problem!');
+      showToast('Please describe the problem!', 'warning');
       return;
     }
 
@@ -361,14 +364,15 @@ Current Medications: ${selectedPet.currentMedications || 'None'}
       // Generate PDF (handled locally)
       generatePDF(data.data);
 
-      alert('Appointment confirmed successfully! Notification sent to the doctor.');
+      showToast('Appointment confirmed successfully!');
+
       
       // Redirect back to appointments page
       router.push('/dashboard/petAppointment');
 
     } catch (error) {
       console.error('Error confirming appointment:', error);
-      alert('Error: ' + error.message);
+      showToast('Error: ' + error.message, 'error');
     } finally {
       setLoading(false);
       isSubmitting.current = false;
