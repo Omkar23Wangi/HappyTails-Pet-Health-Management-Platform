@@ -5,7 +5,7 @@ import {
   FaHome, FaCalendarAlt, FaHistory, FaPaw, FaSignOutAlt, 
   FaUserMd, FaBars, FaTimes, FaCheckCircle, FaTimesCircle,
   FaClock, FaDownload, FaEye, FaExclamationTriangle, FaHandHoldingHeart,
-  FaMapMarkerAlt, FaMap
+  FaMapMarkerAlt, FaMap, FaShieldAlt, FaSkullCrossbones
 } from 'react-icons/fa';
 import jsPDF from 'jspdf';
 import Image from 'next/image';
@@ -74,6 +74,11 @@ function DoctorDashboard() {
   const [selectedDisease, setSelectedDisease] = useState(null); // Disease
   const [emergencyAlerts, setEmergencyAlerts] = useState([]);
   const [loadingEmergencies, setLoadingEmergencies] = useState(false);
+  const [showBlockModal, setShowBlockModal] = useState(false);
+  const [selectedUserToBlock, setSelectedUserToBlock] = useState(null);
+  const [blockDuration, setBlockDuration] = useState('7');
+  const [blockReason, setBlockReason] = useState('');
+  const [isBlocking, setIsBlocking] = useState(false);
   const { showToast } = useToast();
 
   
@@ -84,7 +89,23 @@ function DoctorDashboard() {
   const [userPointsBalance, setUserPointsBalance] = useState(0);
   const [collectedPointsData, setCollectedPointsData] = useState([]);
   const [loadingCollectedPoints, setLoadingCollectedPoints] = useState(false);
+  const [selectedPet, setSelectedPet] = useState(null);
+  const [showPetModal, setShowPetModal] = useState(false);
+  const [confirmConfig, setConfirmConfig] = useState(null); // { title, message, icon, onConfirm, confirmLabel, confirmClass }
 
+
+  useEffect(() => {
+    const tabNames = {
+      'home': 'Home',
+      'all-appointments': 'Appointments',
+      'previous': 'History',
+      'all-pets': 'Pets',
+      'emergency-sos': 'Emergency',
+      'collected-points': 'Points'
+    };
+    const activeTabName = tabNames[activeTab] || 'Dashboard';
+    document.title = `${activeTabName} | Doctor Dashboard | HappyTails`;
+  }, [activeTab]);
 
   /**
    * Check authentication on component mount
@@ -168,29 +189,100 @@ function DoctorDashboard() {
     }
   };
 
+  const askConfirm = (config) => setConfirmConfig(config);
+
   const resolveEmergency = async (id) => {
-    if (!confirm('Mark this emergency as completed?')) return;
+    askConfirm({
+      title: 'Resolve Emergency?',
+      message: 'Mark this emergency as completed? The user will receive +50 Kind Soul points.',
+      icon: '✅',
+      confirmLabel: 'Yes, Resolve',
+      confirmClass: 'bg-green-600 hover:bg-green-700',
+      onConfirm: async () => {
+        try {
+          setLoadingEmergencies(true);
+          const response = await fetch('/api/emergencysos', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id, status: 'completed' })
+          });
+          const data = await response.json();
+          if (data.success) {
+            showToast('Emergency resolved successfully (+50 points for user)', 'success');
+            fetchEmergencyAlerts();
+          }
+        } catch (error) {
+          console.error('Error resolving emergency:', error);
+          showToast('Failed to resolve emergency', 'error');
+        } finally {
+          setLoadingEmergencies(false);
+        }
+      }
+    });
+  };
+
+  const handleBlockUser = async () => {
+    if (!selectedUserToBlock) return;
     try {
-      setLoadingEmergencies(true);
-      const response = await fetch('/api/emergencysos', {
-        method: 'PATCH',
+      setIsBlocking(true);
+      const response = await fetch('/api/users/block', {
+        method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id, status: 'completed' })
+        body: JSON.stringify({ 
+          email: selectedUserToBlock, 
+          duration: blockDuration, 
+          reason: blockReason 
+        })
       });
-      
       const data = await response.json();
       if (data.success) {
-        showToast('Emergency marked as completed!');
-        fetchEmergencyAlerts(); // Refresh alert list
+        showToast(`User blocked successfully`, 'success');
+        setShowBlockModal(false);
+        fetchEmergencyAlerts();
       } else {
-        showToast('Failed to update status: ' + data.error, 'error');
+        showToast(data.error || 'Failed to block user', 'error');
       }
     } catch (error) {
-      console.error('Error resolving emergency:', error);
-      showToast('Error updating emergency status', 'error');
+      showToast('Error blocking user', 'error');
     } finally {
-      setLoadingEmergencies(false);
+      setIsBlocking(false);
     }
+  };
+
+  const handleUnblockUser = async (email) => {
+    askConfirm({
+      title: 'Unblock & Fine User?',
+      message: 'This will reset their Kind Soul Points to 10 and collect the remainder as a penalty. This action cannot be undone.',
+      icon: '⚠️',
+      confirmLabel: 'Yes, Unblock & Fine',
+      confirmClass: 'bg-blue-600 hover:bg-blue-700',
+      onConfirm: async () => {
+        try {
+          setLoadingEmergencies(true);
+          const response = await fetch('/api/users/block', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ 
+              email, 
+              doctorEmail: doctorData.email, 
+              doctorName: doctorData.name 
+            })
+          });
+          const data = await response.json();
+          if (data.success) {
+            showToast(`User unblocked. Penalty collected: ${data.penaltyCollected} pts`, 'success');
+            fetchEmergencyAlerts();
+            fetchCollectedPoints();
+          } else {
+            showToast(data.error || 'Failed to unblock user', 'error');
+          }
+        } catch (error) {
+          showToast('Error unblocking user', 'error');
+        } finally {
+          setLoadingEmergencies(false);
+        }
+      }
+    });
   };
 
 
@@ -402,6 +494,14 @@ function DoctorDashboard() {
     doc.setTextColor(20, 150, 127);
     doc.setFont(undefined, 'bold');
     doc.text(`Status: ${appointment.status?.toUpperCase()}`, 20, 65);
+
+    // Kind Soulness Points
+    if (appointment.pointsCollected) {
+      doc.setFontSize(9);
+      doc.setTextColor(219, 39, 119); // Pink-600
+      doc.text(`Kind Soulness Contribution: ${appointment.pointsCollected} Points`, 195, 65, { align: 'right' });
+      doc.setTextColor(0, 0, 0); // Reset color
+    }
     
     // Info Sections
     doc.setDrawColor(200, 200, 200);
@@ -1466,12 +1566,16 @@ function DoctorDashboard() {
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                   {petProfiles.map((pet) => (
-                    <div key={pet.id} className="bg-[#fcf8ef] rounded-xl shadow-md p-6 border-2 border-[#1b3a34]/10 hover:border-[#1b3a34]/50 hover:shadow-xl transition-all">
+                    <div
+                      key={pet.id}
+                      className="bg-[#fcf8ef] rounded-xl shadow-md p-6 border-2 border-[#1b3a34]/10 hover:border-[#1b3a34]/50 hover:shadow-xl transition-all cursor-pointer group"
+                      onClick={() => { setSelectedPet(pet); setShowPetModal(true); }}
+                    >
                       {pet.petImageUrl && (
                         <img
                           src={pet.petImageUrl}
                           alt={pet.petName}
-                          className="w-full h-48 object-cover rounded-lg mb-4 border border-[#1b3a34]/10"
+                          className="w-full h-48 object-cover rounded-lg mb-4 border border-[#1b3a34]/10 group-hover:scale-[1.02] transition-transform"
                         />
                       )}
                       <h4 className="text-2xl font-bold text-[#1b3a34] mb-2">{pet.petName}</h4>
@@ -1482,6 +1586,7 @@ function DoctorDashboard() {
                         <p><span className="font-bold text-[#1b3a34] uppercase text-xs tracking-wider">Owner:</span> {pet.ownerName}</p>
                         <p><span className="font-bold text-[#1b3a34] uppercase text-xs tracking-wider">Contact:</span> {pet.ownerContact || 'N/A'}</p>
                       </div>
+                      <p className="mt-3 text-[10px] text-[#1b3a34] font-bold uppercase tracking-widest opacity-0 group-hover:opacity-100 transition-opacity text-center">Tap to view full profile →</p>
                     </div>
                   ))}
                 </div>
@@ -1533,11 +1638,47 @@ function DoctorDashboard() {
                           </div>
                           
                           <div className="grid md:grid-cols-2 gap-4">
-                            <div className="bg-white/50 p-3 rounded-lg">
+                            <div className="bg-white/50 p-3 rounded-lg relative overflow-hidden group">
                               <p className="text-xs text-gray-500 font-bold uppercase tracking-wider">Reported By</p>
                               <p className="font-bold text-gray-800">{sos.userName}</p>
                               <p className="text-sm text-[#1b3a34]">{sos.userEmail}</p>
+
+                              {/* Points Display */}
+                              <div className="mt-2 flex items-center gap-2">
+                                <FaHandHoldingHeart className="text-yellow-500" />
+                                <span className="text-sm font-bold text-gray-700">{sos.userStatus?.points || 0} pts</span>
+                              </div>
+                              
+                              {/* Block Status Overlay */}
+                              {sos.userStatus?.isBlocked && (
+                                <div className="mt-3 p-2 bg-red-100 border border-red-200 rounded-lg">
+                                  <p className="text-[10px] font-black text-red-600 uppercase tracking-tighter flex items-center gap-1">
+                                    <FaSkullCrossbones /> ACCOUNT RESTRICTED
+                                  </p>
+                                  {sos.userStatus?.blockedUntil && (
+                                    <p className="text-[10px] text-red-500 font-medium">
+                                      Until: {sos.userStatus.blockedUntil === '9999-12-31T23:59:59.999Z' ? 'PERMANENT' : new Date(sos.userStatus.blockedUntil).toLocaleDateString()}
+                                    </p>
+                                  )}
+                                </div>
+                              )}
                             </div>
+
+                            {/* Penalty History (Conditional) */}
+                            {sos.penalties && sos.penalties.length > 0 && (
+                              <div className="bg-orange-50 p-3 rounded-lg border border-orange-100 overflow-y-auto max-h-[120px]">
+                                <p className="text-[10px] text-orange-600 font-black uppercase tracking-wider mb-1">Previous Penalties</p>
+                                {sos.penalties.map((penalty, idx) => (
+                                  <div key={idx} className="flex justify-between items-center py-1 border-b border-orange-100 last:border-0">
+                                    <div className="flex flex-col">
+                                      <span className="text-[10px] text-gray-600">{new Date(penalty.createdAt).toLocaleDateString()}</span>
+                                      {penalty.doctorName && <span className="text-[8px] text-orange-400 font-bold uppercase italic">By Dr. {penalty.doctorName}</span>}
+                                    </div>
+                                    <span className="text-xs font-bold text-red-600">-{penalty.amount} pts</span>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
                           </div>
 
                           <div>
@@ -1565,41 +1706,53 @@ function DoctorDashboard() {
                           </div>
                         </div>
 
-                        {sos.imageUrl && (
-                          <div className="flex-shrink-0 flex flex-col gap-3">
-                            <div className="text-center lg:text-left">
-                              <p className="text-xs text-gray-500 font-bold uppercase tracking-wider mb-2">Emergency Photo</p>
-                              <img 
-                                src={sos.imageUrl} 
-                                alt="Emergency Attachment" 
-                                className="w-full lg:w-48 h-48 object-cover rounded-xl border-4 border-white shadow-xl cursor-zoom-in hover:scale-105 transition-transform"
-                                onClick={() => window.open(sos.imageUrl, '_blank')}
-                              />
-                            </div>
-                            
-                            {/* Resolve Button - Only for omkar@happytails.com */}
+                        {/* Action Buttons Column */}
+                        <div className="flex-shrink-0 flex flex-col gap-3 min-w-[200px]">
+                            {/* Emergency Photo */}
+                            {sos.imageUrl && (
+                              <div className="text-center lg:text-left">
+                                <p className="text-xs text-gray-500 font-bold uppercase tracking-wider mb-2">Emergency Photo</p>
+                                <img 
+                                  src={sos.imageUrl} 
+                                  alt="Emergency Attachment" 
+                                  className="w-full h-32 object-cover rounded-xl border-2 border-white shadow-md cursor-zoom-in hover:scale-105 transition-transform"
+                                  onClick={() => window.open(sos.imageUrl, '_blank')}
+                                />
+                              </div>
+                            )}
+
+                            {/* Resolve Button - Only for Boss */}
                             {(doctorData.email === 'omkar@happytails.com') && sos.status === 'pending' && (
                               <button
                                 onClick={() => resolveEmergency(sos.id)}
-                                className="w-full py-3 bg-green-600 text-[#fcf8ef] font-bold rounded-xl shadow-lg hover:bg-green-700 hover:shadow-xl transition-all flex items-center justify-center gap-2"
+                                className="w-full py-3 bg-green-600 text-[#fcf8ef] font-bold rounded-xl shadow-md hover:bg-green-700 transition-all flex items-center justify-center gap-2 text-sm"
                               >
-                                <FaCheckCircle /> MARK AS COMPLETED
+                                <FaCheckCircle /> RESOLVE INCIDENT
                               </button>
                             )}
+
+                            {/* Block/Unblock Buttons - For authorized doctor */}
+                            {(doctorData.email === 'omkar@happytails.com') && (
+                              sos.userStatus?.isBlocked ? (
+                                <button
+                                  onClick={() => handleUnblockUser(sos.userEmail)}
+                                  className="w-full py-3 bg-blue-600 text-white font-bold rounded-xl shadow-md hover:bg-blue-700 transition-all flex items-center justify-center gap-2 text-sm"
+                                >
+                                  <FaShieldAlt /> UNBLOCK & FINE
+                                </button>
+                              ) : (
+                                <button
+                                  onClick={() => {
+                                    setSelectedUserToBlock(sos.userEmail);
+                                    setShowBlockModal(true);
+                                  }}
+                                  className="w-full py-3 bg-red-600 text-white font-bold rounded-xl shadow-md hover:bg-red-700 transition-all flex items-center justify-center gap-2 text-sm"
+                                >
+                                  <FaSkullCrossbones /> RESTRICT ACCOUNT
+                                </button>
+                              )
+                            )}
                           </div>
-                        )}
-                        
-                        {/* If no image, still show button for authorized doctor */}
-                        {!sos.imageUrl && (doctorData.email === 'omkar@happytails.com') && sos.status === 'pending' && (
-                          <div className="flex-shrink-0">
-                             <button
-                                onClick={() => resolveEmergency(sos.id)}
-                                className="px-6 py-3 bg-green-600 text-[#fcf8ef] font-bold rounded-xl shadow-lg hover:bg-green-700 hover:shadow-xl transition-all flex items-center justify-center gap-2"
-                              >
-                                <FaCheckCircle /> MARK AS COMPLETED
-                              </button>
-                          </div>
-                        )}
                       </div>
                     </div>
                   ))}
@@ -1621,7 +1774,7 @@ function DoctorDashboard() {
                 <div className="text-center bg-white/10 p-6 rounded-xl border border-white/20 min-w-[200px]">
                   <p className="text-sm font-semibold uppercase tracking-wider text-yellow-400 mb-1">Active Total</p>
                   <p className="text-5xl font-bold">
-                    {collectedPointsData.filter(p => p.status === 'collected' || (doctorData.email === 'omkar@happytails.com' && p.status === 'transferred')).reduce((sum, item) => sum + item.points, 0)}
+                    {collectedPointsData.filter(p => p.status === 'collected' || p.status === 'penalty' || (doctorData.email === 'omkar@happytails.com' && p.status === 'transferred')).reduce((sum, item) => sum + item.points, 0)}
                   </p>
                 </div>
               </div>
@@ -1669,21 +1822,29 @@ function DoctorDashboard() {
                       </thead>
                       <tbody className="divide-y divide-gray-200">
                         {collectedPointsData.map((pt, index) => (
-                          <tr key={pt.id || index} className="hover:bg-gray-50 transition-colors">
+                          <tr key={pt.id || index} className={`hover:bg-gray-50 transition-colors ${pt.status === 'penalty' ? 'bg-red-50/50' : ''}`}>
                             <td className="px-4 py-3 text-sm text-gray-600">
                               {new Date(pt.createdAt).toLocaleString()}
                             </td>
                             <td className="px-4 py-3 text-sm font-bold text-gray-900">{pt.petName}</td>
                             <td className="px-4 py-3 text-sm text-gray-600">{pt.userName}</td>
-                            <td className="px-4 py-3 text-sm text-gray-600 max-w-[200px] truncate" title={pt.petIssue}>{pt.petIssue}</td>
+                            <td className="px-4 py-3 text-sm text-gray-600 max-w-[200px] truncate" title={pt.petIssue}>
+                              {pt.status === 'penalty' && <FaExclamationTriangle className="inline mr-1 text-red-500" />} {pt.petIssue}
+                            </td>
                             {doctorData.email === 'omkar@happytails.com' && (
                               <td className="px-4 py-3 text-sm font-semibold text-[#1b3a34]">{pt.doctorName}</td>
                             )}
                             <td className="px-4 py-3 text-center">
-                              <span className="font-bold text-green-600">+{pt.points}</span>
+                              <span className={`font-bold ${pt.status === 'penalty' ? 'text-red-600' : 'text-green-600'}`}>
+                                {pt.status === 'penalty' ? '' : '+'}{pt.points}
+                              </span>
                             </td>
                             <td className="px-4 py-3 text-center">
-                              <span className={`px-3 py-1 rounded-full text-xs font-bold ${pt.status === 'transferred' ? 'bg-blue-100 text-blue-700' : 'bg-yellow-100 text-yellow-700'}`}>
+                              <span className={`px-3 py-1 rounded-full text-xs font-bold ${
+                                pt.status === 'transferred' ? 'bg-blue-100 text-blue-700' : 
+                                pt.status === 'penalty' ? 'bg-red-600 text-white' : 
+                                'bg-yellow-100 text-yellow-700'
+                              }`}>
                                 {pt.status.toUpperCase()}
                               </span>
                             </td>
@@ -1699,7 +1860,171 @@ function DoctorDashboard() {
         </main>
       </div>
 
-      {/* Appointment Detail Modal */}
+      {/* Pet Profile Detail Modal */}
+      {showPetModal && selectedPet && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-fadeIn" onClick={() => setShowPetModal(false)}>
+          <div className="bg-white rounded-3xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-hidden flex flex-col border border-gray-100" onClick={e => e.stopPropagation()}>
+            {/* Header */}
+            <div className="bg-[#1b3a34] text-[#fcf8ef] p-5 sm:p-6 flex items-center justify-between shadow-lg">
+              <h2 className="text-xl sm:text-2xl font-bold flex items-center gap-2">
+                <FaPaw size={20} className="text-yellow-400" /> {selectedPet.petName}'s Profile
+              </h2>
+              <button onClick={() => setShowPetModal(false)} className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-white/20 transition-all text-2xl font-bold">×</button>
+            </div>
+
+            {/* Body */}
+            <div className="overflow-y-auto p-5 sm:p-8 space-y-6 bg-gray-50/40">
+              {/* Pet Image */}
+              {selectedPet.petImageUrl && (
+                <img src={selectedPet.petImageUrl} alt={selectedPet.petName} className="w-full h-56 object-cover rounded-2xl border border-[#1b3a34]/10 shadow-sm" />
+              )}
+
+              {/* Basic Info */}
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                {[['Name', selectedPet.petName], ['Species', selectedPet.species], ['Breed', selectedPet.breed || 'Mixed'], ['Gender', selectedPet.gender || 'N/A'], ['Age', selectedPet.age ? `${selectedPet.age} yrs` : 'N/A'], ['Weight', selectedPet.weight || 'N/A'], ['Color / Markings', selectedPet.colorMarkings || 'N/A'], ['Date of Birth', selectedPet.dateOfBirth || 'N/A'], ['Last Vet Visit', selectedPet.lastVetVisitDate || 'N/A']].map(([label, val]) => (
+                  <div key={label} className="bg-white p-3 rounded-xl shadow-sm border border-gray-100">
+                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-0.5">{label}</p>
+                    <p className="font-bold text-[#1b3a34] text-sm">{val}</p>
+                  </div>
+                ))}
+              </div>
+
+              {/* Medical Info */}
+              <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 space-y-3">
+                <h3 className="text-xs font-black text-gray-400 uppercase tracking-widest border-b pb-2">Medical &amp; Health</h3>
+                <div className="grid sm:grid-cols-2 gap-3 text-sm">
+                  <div><span className="font-bold text-[#1b3a34] text-xs uppercase">Allergies: </span><span className="text-gray-600">{selectedPet.allergies || 'None'}</span></div>
+                  <div><span className="font-bold text-[#1b3a34] text-xs uppercase">Chronic Conditions: </span><span className="text-gray-600">{selectedPet.chronicConditions || 'None'}</span></div>
+                  <div><span className="font-bold text-[#1b3a34] text-xs uppercase">Current Medications: </span><span className="text-gray-600">{selectedPet.currentMedications || 'None'}</span></div>
+                  <div><span className="font-bold text-[#1b3a34] text-xs uppercase">Vaccination Records: </span><span className="text-gray-600">{selectedPet.vaccinationRecords || 'N/A'}</span></div>
+                </div>
+              </div>
+
+              {/* Lifestyle */}
+              <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 space-y-3">
+                <h3 className="text-xs font-black text-gray-400 uppercase tracking-widest border-b pb-2">Lifestyle &amp; Care</h3>
+                <div className="grid sm:grid-cols-2 gap-3 text-sm">
+                  <div><span className="font-bold text-[#1b3a34] text-xs uppercase">Diet: </span><span className="text-gray-600">{selectedPet.dietType || 'N/A'}</span></div>
+                  <div><span className="font-bold text-[#1b3a34] text-xs uppercase">Exercise Level: </span><span className="text-gray-600">{selectedPet.exerciseLevel || 'N/A'}</span></div>
+                  <div><span className="font-bold text-[#1b3a34] text-xs uppercase">Favorite Activities: </span><span className="text-gray-600">{selectedPet.favoriteActivities || 'N/A'}</span></div>
+                  <div><span className="font-bold text-[#1b3a34] text-xs uppercase">Behavior Notes: </span><span className="text-gray-600">{selectedPet.behaviorNotes || 'N/A'}</span></div>
+                </div>
+              </div>
+
+              {/* Owner Info */}
+              <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 space-y-3">
+                <h3 className="text-xs font-black text-gray-400 uppercase tracking-widest border-b pb-2">Owner Information</h3>
+                <div className="grid sm:grid-cols-2 gap-3 text-sm">
+                  <div><span className="font-bold text-[#1b3a34] text-xs uppercase">Name: </span><span className="text-gray-600">{selectedPet.ownerName}</span></div>
+                  <div><span className="font-bold text-[#1b3a34] text-xs uppercase">Contact: </span><span className="text-gray-600">{selectedPet.ownerContact || 'N/A'}</span></div>
+                  <div><span className="font-bold text-[#1b3a34] text-xs uppercase">Email: </span><span className="text-blue-600">{selectedPet.ownerEmail || 'N/A'}</span></div>
+                  <div><span className="font-bold text-[#1b3a34] text-xs uppercase">Address: </span><span className="text-gray-600">{selectedPet.address || 'N/A'}</span></div>
+                </div>
+              </div>
+            </div>
+
+            {/* Footer */}
+            <div className="p-4 bg-white border-t border-gray-100 flex justify-end">
+              <button onClick={() => setShowPetModal(false)} className="px-8 py-3 bg-[#1b3a34] text-white font-bold rounded-xl active:scale-95 transition-all shadow-lg">Close</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Custom Confirm Modal ───────────────────────────── */}
+      {confirmConfig && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[200] p-4 animate-fadeIn">
+          <div className="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-8 border border-gray-100">
+            <div className="text-center mb-6">
+              <div className="text-5xl mb-4">{confirmConfig.icon}</div>
+              <h2 className="text-xl font-bold text-gray-800 mb-2">{confirmConfig.title}</h2>
+              <p className="text-gray-500 text-sm leading-relaxed">{confirmConfig.message}</p>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <button
+                onClick={() => setConfirmConfig(null)}
+                className="py-3 bg-gray-100 text-gray-600 font-bold rounded-2xl hover:bg-gray-200 transition-all"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => { confirmConfig.onConfirm(); setConfirmConfig(null); }}
+                className={`py-3 text-white font-bold rounded-2xl shadow-lg transition-all ${confirmConfig.confirmClass}`}
+              >
+                {confirmConfig.confirmLabel}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Block User Selection Modal */}
+      {showBlockModal && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[100] p-4 animate-fadeIn">
+          <div className="bg-white rounded-3xl shadow-2xl max-w-md w-full p-8 border border-red-50">
+            <div className="text-center mb-6">
+              <div className="w-20 h-20 bg-red-100 text-red-600 rounded-full flex items-center justify-center mx-auto mb-4 text-4xl shadow-inner">
+                <FaSkullCrossbones />
+              </div>
+              <h2 className="text-2xl font-bold text-gray-800">Restrict Account?</h2>
+              <p className="text-gray-500 text-sm mt-2">Restricting <b>{selectedUserToBlock}</b> will prevent them from sending emergency alerts.</p>
+            </div>
+
+            <div className="space-y-4">
+              <div>
+                <label className="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2">Restriction Duration</label>
+                <div className="grid grid-cols-3 gap-2">
+                  {[
+                    { val: '7', label: '7 Days' },
+                    { val: '30', label: '30 Days' },
+                    { val: 'perm', label: 'Permanent' }
+                  ].map(opt => (
+                    <button
+                      key={opt.val}
+                      onClick={() => setBlockDuration(opt.val)}
+                      className={`py-3 rounded-xl border-2 font-bold text-xs transition-all ${
+                        blockDuration === opt.val 
+                        ? 'border-red-600 bg-red-50 text-red-700' 
+                        : 'border-gray-100 bg-gray-50 text-gray-400 hover:border-red-200'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2">Reason for Restriction</label>
+                <textarea
+                  value={blockReason}
+                  onChange={(e) => setBlockReason(e.target.value)}
+                  placeholder="e.g. Repeated false emergency reports..."
+                  className="w-full p-4 bg-gray-50 border-2 border-gray-100 rounded-2xl text-sm focus:border-red-500 focus:ring-0 transition-all outline-none h-24 resize-none"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 mt-8">
+              <button
+                onClick={() => setShowBlockModal(false)}
+                className="py-4 bg-gray-100 text-gray-600 font-bold rounded-2xl hover:bg-gray-200 transition-all"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleBlockUser}
+                disabled={isBlocking}
+                className="py-4 bg-red-600 text-white font-bold rounded-2xl hover:bg-red-700 shadow-lg hover:shadow-red-200 transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+              >
+                {isBlocking ? 'Processing...' : 'Confirm Block'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Appointment Detail Modal (Existing) */}
       {showDetailModal && selectedAppointment && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-fadeIn">
           <div className="bg-white rounded-3xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-hidden flex flex-col border border-gray-100">

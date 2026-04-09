@@ -1,7 +1,7 @@
 "use client"
 import React, { useState } from 'react'
 import { useRouter } from 'next/navigation';
-import { FaCalendarAlt, FaClock, FaUserMd, FaStethoscope, FaPaw, FaHistory, FaDownload, FaBriefcaseMedical, FaMapMarkerAlt } from 'react-icons/fa';
+import { FaCalendarAlt, FaClock, FaUserMd, FaStethoscope, FaPaw, FaHistory, FaDownload, FaBriefcaseMedical, FaMapMarkerAlt, FaHandHoldingHeart } from 'react-icons/fa';
 import Image from 'next/image';
 import jsPDF from 'jspdf';
 import { FaEye } from "react-icons/fa";
@@ -216,12 +216,14 @@ export default function AppointmentClient({ initialAppointments, userEmail }) {
     doc.text(clinicName, 195, 50, { align: 'right' });
     doc.text(clinicAddress, 195, 55, { align: 'right' });
     doc.text('Contact: +91 9876543210', 195, 60, { align: 'right' });
-    
-    // Status Badge
-    doc.setFontSize(14);
-    doc.setTextColor(20, 150, 127);
-    doc.setFont(undefined, 'bold');
-    doc.text(`Status: ${appointment.status?.toUpperCase()}`, 20, 65);
+
+    // Kind Soulness Points
+    if (appointment.pointsCollected) {
+      doc.setFontSize(10);
+      doc.setTextColor(219, 39, 119); // Pink-600
+      doc.text(`Kind Soulness Contribution: ${appointment.pointsCollected} Points`, 195, 65, { align: 'right' });
+      doc.setTextColor(0, 0, 0); // Reset color for the rest of the document
+    }
     
     // Info Sections
     doc.setDrawColor(200, 200, 200);
@@ -325,6 +327,14 @@ export default function AppointmentClient({ initialAppointments, userEmail }) {
     doc.text(clinicName, 195, 50, { align: 'right' });
     doc.text(clinicAddress, 195, 55, { align: 'right' });
     doc.text('Contact: +91 9876543210', 195, 60, { align: 'right' });
+
+    // Kind Soulness Points
+    if (appointment.pointsCollected) {
+      doc.setFontSize(9);
+      doc.setTextColor(219, 39, 119); // Pink-600
+      doc.text(`Kind Soulness Contribution: ${appointment.pointsCollected} Points`, 195, 65, { align: 'right' });
+      doc.setTextColor(0, 0, 0); // Reset color
+    }
     
     // Rx Symbol
     doc.setFontSize(30);
@@ -603,9 +613,26 @@ export default function AppointmentClient({ initialAppointments, userEmail }) {
                             >
                               {appointment.status?.toUpperCase()}
                             </span>
+                            {appointment.pointsCollected && (
+                              <div className="relative group">
+                                <button
+                                  className="p-1.5 bg-pink-50 text-pink-600 rounded-full border border-pink-100 hover:bg-pink-100 transition-all animate-pulse"
+                                  title={`Kind Soulness: ${appointment.pointsCollected} Points Given`}
+                                >
+                                  <FaHandHoldingHeart size={14} />
+                                </button>
+                                {/* Premium Tooltip */}
+                                <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:block z-20">
+                                  <div className="bg-[#1b3a34] text-white text-[10px] font-black py-1 px-3 rounded-lg whitespace-nowrap shadow-xl border border-white/20">
+                                    KIND SOULNESS: {appointment.pointsCollected} PTS
+                                    <div className="absolute top-full left-1/2 -translate-x-1/2 border-x-4 border-x-transparent border-t-4 border-t-[#1b3a34]"></div>
+                                  </div>
+                                </div>
+                              </div>
+                            )}
                             <button
                               onClick={() => generatePDF(appointment)}
-                              className="px-2 py-1 bg-purple-500 text-[#fcf8ef] text-sm rounded-lg hover:bg-purple-600 transition-colors shadow-sm"
+                              className="px-2 py-1 bg-purple-500 text-[#fcf8ef] text-sm rounded-lg hover:bg-purple-600 transition-colors shadow-sm flex items-center gap-1"
                               title="Download PDF"
                             >
                               <FaDownload size={14} />
@@ -698,8 +725,8 @@ export default function AppointmentClient({ initialAppointments, userEmail }) {
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between pt-3 border-t border-gray-100">
-                      <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-gray-100">
+                      <div className="flex flex-wrap items-center gap-2 flex-grow">
                         {appointment.status === 'completed' && appointment.medicines && appointment.medicines.length > 0 && (
                           <>
                             <button
@@ -717,12 +744,20 @@ export default function AppointmentClient({ initialAppointments, userEmail }) {
                           </>
                         )}
                       </div>
-                      <button
-                        onClick={() => generatePDF(appointment)}
-                        className="px-3 py-1.5 bg-purple-500 text-[#fcf8ef] rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-sm active:scale-90 transition-transform"
-                      >
-                        <FaDownload /> Report
-                      </button>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {appointment.pointsCollected && (
+                          <div className="flex items-center gap-1 bg-pink-50 px-2 py-1 rounded-lg border border-pink-100">
+                             <FaHandHoldingHeart className="text-pink-600 text-xs animate-pulse" />
+                             <span className="text-[10px] font-black text-pink-700">{appointment.pointsCollected} PTS</span>
+                          </div>
+                        )}
+                        <button
+                          onClick={() => generatePDF(appointment)}
+                          className="px-3 py-1.5 bg-purple-500 text-[#fcf8ef] rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-sm active:scale-90 transition-transform"
+                        >
+                          <FaDownload /> Report
+                        </button>
+                      </div>
                     </div>
 
                     {appointment.hasNewStatus && (

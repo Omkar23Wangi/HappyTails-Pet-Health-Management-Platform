@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/app/configs/db';
-import { appointments, users } from '@/app/configs/schema';
-import { desc, eq } from 'drizzle-orm';
+import { appointments, users, collectedPoints } from '@/app/configs/schema';
+import { desc, eq, or } from 'drizzle-orm';
 import { sendEmail, getDoctorNotificationTemplate, getUserNotificationTemplate } from '@/app/lib/send-email';
 
 // GET - Fetch appointments (optionally filtered by user email, doctor email, or appointment date)
@@ -15,24 +15,36 @@ export async function GET(request) {
     let query = db.select().from(appointments);
     
     // Apply filters if provided
-    if (ownerEmail) {
-      query = query.where(eq(appointments.ownerEmail, ownerEmail));
-    }
+    let filters = [];
+    if (ownerEmail) filters.push(eq(appointments.ownerEmail, ownerEmail));
+    if (doctorEmail) filters.push(eq(appointments.doctorEmail, doctorEmail));
+    if (appointmentDate) filters.push(eq(appointments.appointmentDate, appointmentDate));
     
-    if (doctorEmail) {
-      query = query.where(eq(appointments.doctorEmail, doctorEmail));
-    }
-    
-    if (appointmentDate) {
-      query = query.where(eq(appointments.appointmentDate, appointmentDate));
+    if (filters.length > 0) {
+      query = query.where(filters.length === 1 ? filters[0] : or(...filters));
     }
     
     // Order by creation date
     query = query.orderBy(desc(appointments.createdAt));
     
     const appointmentsList = await query;
+
+    // Fetch collected points to link
+    const allPoints = await db.select().from(collectedPoints);
     
-    return NextResponse.json({ success: true, data: appointmentsList });
+    const enrichedData = appointmentsList.map(apt => {
+      const match = allPoints.find(p => 
+        p.userEmail === apt.ownerEmail && 
+        p.petName === apt.petName && 
+        (p.petIssue === apt.petProblem || apt.petProblem.includes(p.petIssue))
+      );
+      return {
+        ...apt,
+        pointsCollected: match ? match.points : null
+      };
+    });
+    
+    return NextResponse.json({ success: true, data: enrichedData });
   } catch (error) {
     console.error('Error fetching appointments:', error);
     return NextResponse.json(

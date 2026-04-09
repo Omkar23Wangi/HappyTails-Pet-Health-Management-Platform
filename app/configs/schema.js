@@ -96,8 +96,22 @@ export const users = pgTable("users", {
 	email: text().notNull(),
 	name: text().notNull(),
 	points: integer('points').default(10).notNull(),
+  isBlocked: boolean('is_blocked').default(false),
+  blockedUntil: timestamp('blocked_until', { mode: 'string' }),
+  blockReason: text('block_reason'),
 	createdAt: timestamp("created_at", { mode: 'string' }).defaultNow(),
 	updatedAt: timestamp("updated_at", { mode: 'string' }).defaultNow(),
+});
+
+export const penalties = pgTable('penalties', {
+  id: serial('id').primaryKey(),
+  userEmail: varchar('user_email').notNull(),
+  userName: varchar('user_name').notNull(),
+  doctorEmail: varchar('doctor_email').notNull(),
+  doctorName: varchar('doctor_name').notNull(),
+  amount: integer('amount').notNull(),
+  reason: text('reason').notNull(),
+  createdAt: varchar('created_at').notNull().default(sql`CURRENT_TIMESTAMP`),
 });
 
 export const chatSessions = pgTable("chat_sessions", {
@@ -145,25 +159,6 @@ export const emailLogs = pgTable("email_logs", {
 		}),
 ]);
 
-export const petAppointments = pgTable("pet_appointments", {
-	id: text().primaryKey().notNull(),
-	userId: text("user_id").notNull(),
-	petName: text("pet_name").notNull(),
-	petType: text("pet_type").notNull(),
-	appointmentDate: timestamp("appointment_date", { mode: 'string' }).notNull(),
-	appointmentTime: text("appointment_time").notNull(),
-	reason: text().notNull(),
-	status: text().default('scheduled'),
-	emailSent: boolean("email_sent").default(false),
-	createdAt: timestamp("created_at", { mode: 'string' }).defaultNow(),
-	updatedAt: timestamp("updated_at", { mode: 'string' }).defaultNow(),
-}, (table) => [
-	foreignKey({
-			columns: [table.userId],
-			foreignColumns: [users.id],
-			name: "pet_appointments_user_id_users_id_fk"
-		}),
-]);
 // EMERGENCY SOS TABLE
 export const emergencySos = pgTable('emergency_sos', {
   id: serial('id').primaryKey(),

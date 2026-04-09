@@ -18,6 +18,7 @@ function EmergencySos() {
   const [messageText, setMessageText] = useState('');
   const [sosHistory, setSosHistory] = useState([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
+  const [isAgreed, setIsAgreed] = useState(false);
   
   // Map State
   const mapContainerRef = useRef(null);
@@ -200,6 +201,7 @@ function EmergencySos() {
         setSelectedFile(null);
         setPreviewUrl(null);
         setMessageText('');
+        setIsAgreed(false);
         fetchSosHistory(); // Refresh history
       } else {
         throw new Error(data.error || 'Failed to send alert');
@@ -399,11 +401,41 @@ function EmergencySos() {
             </div>
           )}
 
+          {/* Responsibility Warning & Agreement */}
+          <div className="bg-red-50/50 border-2 border-red-100 rounded-2xl p-6 space-y-4 shadow-inner">
+             <div className="flex items-start gap-3">
+                <FaExclamationTriangle className="text-red-600 text-xl mt-1 shrink-0 animate-pulse" />
+                <div className="space-y-2">
+                   <p className="text-sm font-black text-red-700 uppercase tracking-tight">Responsibility & Consequences Declaration</p>
+                   <p className="text-xs text-red-600/80 leading-relaxed font-bold italic">
+                    "I solemnly declare that the emergency information I am providing is true and accurate. I understand that submitting a false emergency alert is a serious violation of HappyTails community guidelines. By checking the box below, I acknowledge that I am fully prepared to face relevant account restrictions, penalty fines, or permanent exclusion from this platform if this report is found to be fraudulent or malicious."
+                   </p>
+                </div>
+             </div>
+             
+             <label className="flex items-center gap-3 cursor-pointer group w-fit">
+                <div className="relative flex items-center">
+                  <input 
+                    type="checkbox" 
+                    className="peer appearance-none w-6 h-6 border-2 border-red-300 rounded-lg checked:bg-red-600 checked:border-red-600 transition-all cursor-pointer shadow-sm group-hover:scale-105"
+                    checked={isAgreed}
+                    onChange={(e) => setIsAgreed(e.target.checked)}
+                  />
+                  <div className="absolute text-white scale-0 peer-checked:scale-100 transition-transform left-1 pointer-events-none">
+                    <FaCheckCircle size={16} />
+                  </div>
+                </div>
+                <span className="text-sm font-black text-gray-700 uppercase tracking-tight group-hover:text-red-700 transition-colors">
+                  I Agree & Am Responsible
+                </span>
+             </label>
+          </div>
+
           <div className="text-center">
             <button
               type="submit"
-              disabled={isSubmitting}
-              className="w-full sm:w-auto px-8 py-4 bg-red-400  hover:scale-103 hover:bg-red-500 from-red-600 to-red-400 text-[#fcf8ef] font-bold text-lg rounded-xl shadow-lg hover:shadow-2xl transition-all flex items-center justify-center gap-2 mx-auto disabled:opacity-70"
+              disabled={isSubmitting || !isAgreed}
+              className="w-full sm:w-auto px-8 py-4 bg-red-400 enabled:hover:scale-103 enabled:hover:bg-red-500 from-red-600 to-red-400 text-[#fcf8ef] font-bold text-lg rounded-xl shadow-lg enabled:hover:shadow-2xl transition-all flex items-center justify-center gap-2 mx-auto disabled:opacity-50 disabled:grayscale disabled:cursor-not-allowed"
             >
               {isSubmitting ? (
                 <>
@@ -523,59 +555,118 @@ function EmergencySos() {
       </div>
 
       {/* Emergency SOS History */}
-      <div className="bg-white/80 backdrop-blur-sm rounded-xl shadow-md p-6 sm:p-8 mt-12">
+      <div className="bg-white/80 backdrop-blur-sm rounded-xl shadow-md p-6 sm:p-8 mt-12 overflow-hidden">
         <h2 className="text-2xl font-bold text-[#1b3a34] mb-6 flex items-center gap-2">
           <FaHandHoldingHeart /> Your Kind Soulness
         </h2>
+
+        {/* User Block Status Banner */}
+        {sosHistory.length > 0 && sosHistory[0].userStatus?.isBlocked && (
+          <div className="mb-6 p-4 bg-red-100 border-2 border-red-200 rounded-2xl flex items-center gap-4 animate-pulse">
+            <FaExclamationTriangle className="text-3xl text-red-600 shrink-0" />
+            <div>
+              <p className="text-red-800 font-extrabold uppercase tracking-tight">Account Restricted</p>
+              <p className="text-red-600 text-sm">
+                Your emergency access is limited. 
+                {sosHistory[0].userStatus.blockedUntil === '9999-12-31T23:59:59.999Z' 
+                  ? ' This restriction is permanent.' 
+                  : ` Re-opens after ${new Date(sosHistory[0].userStatus.blockedUntil).toLocaleDateString()}.`}
+              </p>
+            </div>
+          </div>
+        )}
         
         {loadingHistory ? (
           <div className="flex justify-center py-8">
             <FaSpinner className="animate-spin text-3xl text-[#1b3a34]" />
           </div>
-        ) : sosHistory.length === 0 ? (
-          <div className="text-center py-8 text-gray-500">
-            No emergency reports found in your history.
-          </div>
         ) : (
-          <div className="space-y-4">
-            {sosHistory.map((sos) => (
-              <div key={sos.id} className="p-5 bg-gray-50 rounded-xl border border-gray-200 shadow-sm hover:shadow-md transition-all">
-                <div className="flex flex-col md:flex-row justify-between gap-4">
-                  <div className="flex-grow">
-                    <div className="flex flex-wrap items-center gap-2 mb-3">
-                      <span className="px-3 py-1 bg-red-100 text-red-600 text-[10px] sm:text-xs font-bold rounded-full">
-                        🚨 EMERGENCY SENT
-                      </span>
-                      <span className="text-xs text-gray-500">
-                        {new Date(sos.createdAt).toLocaleString()}
-                      </span>
-                      {sos.status === 'completed' && (
-                        <span className="flex items-center gap-1 text-green-600 text-[10px] sm:text-xs font-bold">
-                          <FaCheckCircle /> COMPLETED
-                        </span>
+          <div className="space-y-6">
+
+            {sosHistory.length === 0 ? (
+              <div className="text-center py-8 text-gray-500">
+                No emergency reports found in your history.
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <h3 className="text-sm font-black text-gray-400 uppercase tracking-widest mb-2">Emergency Incident History</h3>
+                {sosHistory.map((sos) => (
+                  <div key={sos.id} className="p-5 bg-white rounded-2xl border-2 border-gray-100 shadow-sm hover:shadow-lg transition-all relative overflow-hidden group">
+                    <div className="flex flex-col md:flex-row justify-between gap-6">
+                      <div className="flex-grow">
+                        <div className="flex flex-wrap items-center gap-3 mb-4">
+                          <span className="px-4 py-1.5 bg-red-100 text-red-700 text-[10px] font-black rounded-full uppercase tracking-tighter shadow-sm">
+                            🚨 Emergency Alert
+                          </span>
+                          <span className="text-xs font-bold text-gray-400">
+                            {new Date(sos.createdAt).toLocaleString()}
+                          </span>
+                          {sos.status === 'completed' && (
+                            <div className="flex items-center gap-3">
+                              <span className="flex items-center gap-1.5 text-green-600 text-xs font-black uppercase tracking-tight">
+                                <FaCheckCircle /> Resolved
+                              </span>
+                              <span className="px-2 py-0.5 bg-green-500 text-white text-[9px] font-black rounded-lg uppercase shadow-sm animate-bounce">
+                                +50 PTS REWARD
+                              </span>
+                            </div>
+                          )}
+                        </div>
+                        <p className="text-gray-700 font-semibold text-base leading-relaxed italic border-l-4 border-red-100 pl-4">"{sos.description}"</p>
+                        {sos.address && (
+                          <div className="mt-4 flex items-start gap-3 text-sm text-gray-500 bg-gray-50 p-4 rounded-xl border border-gray-100 italic">
+                            <FaMapMarkerAlt className="text-red-400 mt-1 shrink-0" size={16} />
+                            <span>{sos.address}</span>
+                          </div>
+                        )}
+                      </div>
+                      {sos.imageUrl && (
+                        <div className="flex-shrink-0">
+                          <img 
+                            src={sos.imageUrl} 
+                            alt="Emergency Attachment" 
+                            className="w-full md:w-48 h-32 object-cover rounded-2xl border-4 border-white shadow-xl group-hover:scale-105 transition-transform cursor-pointer"
+                            onClick={() => window.open(sos.imageUrl, '_blank')}
+                          />
+                        </div>
                       )}
                     </div>
-                    <p className="text-gray-800 font-medium text-sm sm:text-base whitespace-pre-wrap leading-relaxed">{sos.description}</p>
-                    {sos.address && (
-                      <div className="mt-3 flex items-start gap-2 text-xs sm:text-sm text-gray-600 bg-gray-100 p-3 rounded-xl border border-gray-200 shadow-inner">
-                        <FaMapMarkerAlt className="text-red-500 mt-0.5 shrink-0" size={14} />
-                        <span className="line-clamp-2">{sos.address}</span>
-                      </div>
-                    )}
                   </div>
-                  {sos.imageUrl && (
-                    <div className="flex-shrink-0 mt-2 md:mt-0">
-                      <img 
-                        src={sos.imageUrl} 
-                        alt="Emergency Attachment" 
-                        className="w-full md:w-40 h-32 md:h-24 object-cover rounded-xl border-2 border-gray-200 cursor-pointer hover:opacity-90 transition-all shadow-sm"
-                        onClick={() => window.open(sos.imageUrl, '_blank')}
-                      />
+                ))}
+              </div>
+            )}
+
+            {/* Applied Penalties Section (Moved to Bottom) */}
+            {sosHistory.some(sos => sos.penalties?.length > 0) && (
+              <div className="mt-10 p-6 bg-orange-50 border-2 border-orange-200 rounded-3xl animate-fadeIn">
+                <h3 className="text-sm font-black text-orange-700 uppercase tracking-widest mb-4 flex items-center gap-2">
+                  <FaExclamationTriangle className="animate-pulse" /> Applied Penalties & Restrictions
+                </h3>
+                <div className="grid gap-3">
+                  {/* De-duplicate penalties across SOS records */}
+                  {Array.from(new Map(
+                    sosHistory.flatMap(sos => (sos.penalties || []))
+                      .map(p => [p.id || p.createdAt, p])
+                  ).values()).slice(0, 5).map((penalty, idx) => (
+                    <div key={idx} className="flex justify-between items-center bg-white/50 p-5 rounded-2xl border border-orange-100 shadow-sm transition-all hover:shadow-md hover:bg-white">
+                      <div>
+                        <p className="text-[10px] text-gray-400 font-black uppercase tracking-widest mb-1">{new Date(penalty.createdAt).toLocaleString()}</p>
+                        <p className="text-sm text-gray-700 font-bold leading-tight">{penalty.reason}</p>
+                        {penalty.doctorName && (
+                          <p className="text-[10px] text-orange-600/60 font-black uppercase mt-2 italic shadow-sm bg-orange-100/50 w-fit px-2 py-0.5 rounded-md">
+                            Authorization: {penalty.doctorName}
+                          </p>
+                        )}
+                      </div>
+                      <div className="text-right shrink-0">
+                        <p className="text-xl font-black text-red-600">-{penalty.amount} pts</p>
+                        <p className="text-[10px] text-gray-400 font-black uppercase tracking-tighter">Fine Collected</p>
+                      </div>
                     </div>
-                  )}
+                  ))}
                 </div>
               </div>
-            ))}
+            )}
           </div>
         )}
       </div>
