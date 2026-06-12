@@ -33,9 +33,6 @@ const getImageBase64 = (url, maxWidth = 800) => {
       canvas.width = width;
       canvas.height = height;
       ctx.drawImage(img, 0, 0, width, height);
-      
-      // Use JPEG for better compression if it's not a PNG or if we want smaller size
-      // For logos, PNG is better for transparency, so we check original URL
       const isPng = url.toLowerCase().endsWith('.png') || url.startsWith('data:image/png');
       const dataURL = canvas.toDataURL(isPng ? 'image/png' : 'image/jpeg', 0.8);
       resolve(dataURL);

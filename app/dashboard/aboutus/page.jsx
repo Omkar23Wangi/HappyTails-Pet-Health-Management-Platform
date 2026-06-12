@@ -336,7 +336,7 @@ That kind of love is what makes a family whole."
             className="bg-[#1b3a34] text-[#fcf8ef] p-3 md:p-4 rounded-full shadow-2xl group flex items-center space-x-2 md:space-x-3 relative"
           >
             <div className="bg-white/20 p-1.5 md:p-2 rounded-full group-hover:bg-orange-500 transition-colors duration-300">
-              <PawPrint className="w-5 h-5 md:w-6 h-6 animate-pulse" />
+              <PawPrint className="w-5 md:w-6 h-6 animate-pulse" />
             </div>
             <span className="hidden md:block font-bold pr-2">AI Assistant</span>
             

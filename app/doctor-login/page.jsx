@@ -4,11 +4,7 @@ import { useRouter } from 'next/navigation';
 import { FaUserMd, FaLock, FaEnvelope, FaStethoscope } from 'react-icons/fa';
 import Image from 'next/image';
 
-/**
- * Doctor Login Page Component
- * Provides authentication for doctors to access their dashboard
- * Email and password are the same for simplicity (doctor's email)
- */
+
 function DoctorLogin() {
   const router = useRouter();
   const [email, setEmail] = useState('');
@@ -16,29 +12,6 @@ function DoctorLogin() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  // Predefined doctor credentials (email = password for each doctor)
-  const doctors = [
-    {
-      email: 'shrileela@happytails.com',
-      password: 'shrileela@happytails.com',
-      name: 'Dr. Shrileela'
-    },
-    {
-      email: 'omkar@happytails.com',
-      password: 'omkar@happytails.com',
-      name: 'Dr. Omkar Veershaiv Wangi'
-    },
-    {
-      email: 'sanchit@happytails.com',
-      password: 'sanchit@happytails.com',
-      name: 'Dr. Sanchit Mohite'
-    }
-  ];
-
-  /**
-   * Check if doctor is already logged in
-   * Redirect to dashboard if authenticated
-   */
   useEffect(() => {
     const doctorData = localStorage.getItem('doctorAuth');
     if (doctorData) {
@@ -46,40 +19,49 @@ function DoctorLogin() {
     }
   }, []);
 
-  /**
-   * Handle login form submission
-   * Validates credentials and stores auth data in localStorage
-   */
-  const handleLogin = (e) => {
+
+  const handleLogin = async (e) => {
     e.preventDefault();
     setError('');
     setLoading(true);
 
-    // Validate credentials
-    const doctor = doctors.find(
-      (doc) => doc.email === email && doc.password === password
-    );
+    try {
+      const response = await fetch('/api/doctor/login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ email, password }),
+      });
 
-    if (doctor) {
-      // Store doctor auth data
-      localStorage.setItem('doctorAuth', JSON.stringify({
-        email: doctor.email,
-        name: doctor.name,
-        loginTime: new Date().toISOString()
-      }));
+      const data = await response.json();
 
-      // Redirect to doctor dashboard
-      router.push('/doctor-dashboard');
-    } else {
-      setError('Invalid email or password. Email and password must match.');
+      if (response.ok) {
+        // Store doctor auth data
+        localStorage.setItem('doctorAuth', JSON.stringify({
+          email: data.email,
+          name: data.name,
+          loginTime: new Date().toISOString()
+        }));
+
+        // Redirect to doctor dashboard
+        router.push('/doctor-dashboard');
+      } else {
+        setError(data.error || 'Invalid email or password. Please try again.');
+        setLoading(false);
+      }
+    } catch (err) {
+      console.error('Login error:', err);
+      setError('An error occurred. Please check your connection and try again.');
       setLoading(false);
     }
   };
 
+
   return (
     <div className="min-h-screen bg-[#fcf8ef] flex items-center justify-center p-4">
       <div className="max-w-6xl w-full grid md:grid-cols-2 gap-8 items-center">
-        
+
         {/* Left Side - Branding & Info */}
         <div className="hidden md:block">
           <div className="bg-[#1b3a34] rounded-3xl p-12 text-[#fcf8ef] shadow-2xl">
@@ -87,15 +69,15 @@ function DoctorLogin() {
             <h1 className="text-5xl font-bold mb-4">HappyTails</h1>
             <h2 className="text-3xl font-semibold mb-6">Doctor Portal</h2>
             <p className="text-lg mb-8 leading-relaxed">
-              Access your dashboard to manage appointments, view patient information, 
+              Access your dashboard to manage appointments, view patient information,
               and provide the best care for your furry patients.
             </p>
-            
+
             {/* Demo Credentials */}
             <div className="bg-white/10 backdrop-blur-sm rounded-xl p-6 mt-8">
-            <div>
-        <Image src={'/doc.jpg'} alt="dog" width={1000} height={1000} className='rounded-full'/>
-      </div>
+              <div>
+                <Image src={'/doc.jpg'} alt="dog" width={1000} height={1000} className='rounded-full' />
+              </div>
             </div>
           </div>
         </div>
@@ -165,7 +147,7 @@ function DoctorLogin() {
                 placeholder="Enter your password"
                 className="w-full px-4 py-3 border-2 border-gray-300 rounded-xl focus:ring-2 focus:ring-[#1b3a34] focus:border-[#1b3a34] transition-all text-lg"
               />
-             
+
             </div>
 
             {/* Submit Button */}
@@ -186,7 +168,7 @@ function DoctorLogin() {
           </form>
 
           {/* Available Doctors List */}
-        
+
 
           {/* Back to Home */}
           <div className="mt-6 text-center">

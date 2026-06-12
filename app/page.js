@@ -9,7 +9,7 @@ export default function Home() {
       {/* Background Video */}
       <video
         className="absolute top-0 left-0 w-full h-full object-cover"
-        src="/pets.mp4" 
+        src="https://res.cloudinary.com/dgkinq01v/video/upload/v1781253118/nsk8tgcvsyw0zv8xtatd.mp4" 
         autoPlay
         loop
         muted

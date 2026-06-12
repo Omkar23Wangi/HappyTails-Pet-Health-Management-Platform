@@ -19,14 +19,14 @@ function EmergencySos() {
   const [sosHistory, setSosHistory] = useState([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
   const [isAgreed, setIsAgreed] = useState(false);
-  
+
   // Map State
   const mapContainerRef = useRef(null);
   const mapRef = useRef(null);
   const markerRef = useRef(null);
   const [location, setLocation] = useState({ lat: 18.5204, lng: 73.8567, address: '' }); // Default Pune
   const [mapLoaded, setMapLoaded] = useState(false);
-  
+
   // Search State
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState([]);
@@ -39,7 +39,7 @@ function EmergencySos() {
     if (mapRef.current) return;
 
     const mapKey = process.env.NEXT_PUBLIC_MAP_KEY || '740c33e5c07642d3a2b37a1d05ea8301';
-    
+
     mapRef.current = new maplibregl.Map({
       container: mapContainerRef.current,
       style: `https://maps.geoapify.com/v1/styles/osm-carto/style.json?apiKey=${mapKey}`,
@@ -118,17 +118,17 @@ function EmergencySos() {
   const selectSearchResult = (result) => {
     const [lng, lat] = result.geometry.coordinates;
     const address = result.properties.formatted;
-    
+
     updateLocation(lat, lng);
     setLocation(prev => ({ ...prev, address }));
-    
+
     if (mapRef.current) {
       mapRef.current.flyTo({ center: [lng, lat], zoom: 15 });
     }
     if (markerRef.current) {
       markerRef.current.setLngLat([lng, lat]);
     }
-    
+
     setSearchResults([]);
     setSearchQuery('');
   };
@@ -182,7 +182,7 @@ function EmergencySos() {
       if (selectedFile) {
         formData.append('file', selectedFile);
       }
-      
+
       // Add Map Location
       formData.append('latitude', location.lat);
       formData.append('longitude', location.lng);
@@ -222,7 +222,7 @@ function EmergencySos() {
       <div className="bg-red-100 border-l-4 border-red-500 p-4 mb-8 rounded-r-lg shadow-sm">
         <div className="flex flex-col sm:flex-row items-center sm:items-start text-center sm:text-left gap-4">
           <div className="flex-shrink-0 text-red-500 text-4xl sm:text-3xl">
-           <AiOutlineAlert />
+            <AiOutlineAlert />
           </div>
           <div>
             <h1 className="text-xl sm:text-2xl md:text-3xl font-bold text-red-700">Pet Emergency</h1>
@@ -236,7 +236,7 @@ function EmergencySos() {
       <div className="bg-white/80 backdrop-blur-sm rounded-xl shadow-md p-6 sm:p-8">
         <form ref={formRef} onSubmit={handleSubmitSos} className="space-y-6">
           <h2 className="text-2xl font-bold text-[#1b3a34] mb-6">Send Us a Message</h2>
-          
+
           <div className="grid md:grid-cols-2 gap-6">
             <div>
               <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-1">Your Name</label>
@@ -269,12 +269,12 @@ function EmergencySos() {
 
           {/* Map Selection Section */}
           <div className="space-y-3">
-            <label className="block text-sm font-medium text-gray-700 flex items-center gap-2">
-              <FaMapMarkerAlt className="text-red-500" /> 
+            <label className="text-sm font-medium text-gray-700 flex items-center gap-2">
+              <FaMapMarkerAlt className="text-red-500" />
               Pin Your Exact Location (Drag the marker)
             </label>
-            <div 
-              ref={mapContainerRef} 
+            <div
+              ref={mapContainerRef}
               className="w-full h-[300px] rounded-xl border-2 border-gray-200 overflow-hidden shadow-inner relative"
             >
               {!mapLoaded && (
@@ -282,7 +282,7 @@ function EmergencySos() {
                   <FaSpinner className="animate-spin text-2xl text-red-500 mr-2" /> Initializing Map...
                 </div>
               )}
-              
+
               {/* Search Overlay */}
               <div className="absolute top-4 left-4 z-20 w-64 sm:w-80 shadow-2xl">
                 <div className="relative">
@@ -302,7 +302,7 @@ function EmergencySos() {
                     </div>
                   )}
                 </div>
-                
+
                 {searchResults.length > 0 && (
                   <div className="mt-2 bg-white rounded-xl shadow-2xl overflow-hidden border border-gray-100 divide-y divide-gray-100">
                     {searchResults.map((result, idx) => (
@@ -352,7 +352,7 @@ function EmergencySos() {
               <FaImage className="inline mr-2" />
               Attach Photo (Emergency)
             </label>
-            
+
             <div className="space-y-4">
               {!previewUrl ? (
                 <div className="w-full">
@@ -393,9 +393,8 @@ function EmergencySos() {
 
           {statusMessage && (
             <div className="mb-4 text-center">
-              <div className={`px-6 py-3 rounded-lg shadow-md font-medium animate-fade-in ${
-                statusMessage.includes('🚨') ? 'bg-green-500 text-[#fcf8ef]' : 'bg-red-500 text-[#fcf8ef]'
-              }`}>
+              <div className={`px-6 py-3 rounded-lg shadow-md font-medium animate-fade-in ${statusMessage.includes('🚨') ? 'bg-green-500 text-[#fcf8ef]' : 'bg-red-500 text-[#fcf8ef]'
+                }`}>
                 {statusMessage}
               </div>
             </div>
@@ -403,32 +402,32 @@ function EmergencySos() {
 
           {/* Responsibility Warning & Agreement */}
           <div className="bg-red-50/50 border-2 border-red-100 rounded-2xl p-6 space-y-4 shadow-inner">
-             <div className="flex items-start gap-3">
-                <FaExclamationTriangle className="text-red-600 text-xl mt-1 shrink-0 animate-pulse" />
-                <div className="space-y-2">
-                   <p className="text-sm font-black text-red-700 uppercase tracking-tight">Responsibility & Consequences Declaration</p>
-                   <p className="text-xs text-red-600/80 leading-relaxed font-bold italic">
-                    "I solemnly declare that the emergency information I am providing is true and accurate. I understand that submitting a false emergency alert is a serious violation of HappyTails community guidelines. By checking the box below, I acknowledge that I am fully prepared to face relevant account restrictions, penalty fines, or permanent exclusion from this platform if this report is found to be fraudulent or malicious."
-                   </p>
+            <div className="flex items-start gap-3">
+              <FaExclamationTriangle className="text-red-600 text-xl mt-1 shrink-0 animate-pulse" />
+              <div className="space-y-2">
+                <p className="text-sm font-black text-red-700 uppercase tracking-tight">Responsibility & Consequences Declaration</p>
+                <p className="text-xs text-red-600/80 leading-relaxed font-bold italic">
+                  "I solemnly declare that the emergency information I am providing is true and accurate. I understand that submitting a false emergency alert is a serious violation of HappyTails community guidelines. By checking the box below, I acknowledge that I am fully prepared to face relevant account restrictions, penalty fines, or permanent exclusion from this platform if this report is found to be fraudulent or malicious."
+                </p>
+              </div>
+            </div>
+
+            <label className="flex items-center gap-3 cursor-pointer group w-fit">
+              <div className="relative flex items-center">
+                <input
+                  type="checkbox"
+                  className="peer appearance-none w-6 h-6 border-2 border-red-300 rounded-lg checked:bg-red-600 checked:border-red-600 transition-all cursor-pointer shadow-sm group-hover:scale-105"
+                  checked={isAgreed}
+                  onChange={(e) => setIsAgreed(e.target.checked)}
+                />
+                <div className="absolute text-white scale-0 peer-checked:scale-100 transition-transform left-1 pointer-events-none">
+                  <FaCheckCircle size={16} />
                 </div>
-             </div>
-             
-             <label className="flex items-center gap-3 cursor-pointer group w-fit">
-                <div className="relative flex items-center">
-                  <input 
-                    type="checkbox" 
-                    className="peer appearance-none w-6 h-6 border-2 border-red-300 rounded-lg checked:bg-red-600 checked:border-red-600 transition-all cursor-pointer shadow-sm group-hover:scale-105"
-                    checked={isAgreed}
-                    onChange={(e) => setIsAgreed(e.target.checked)}
-                  />
-                  <div className="absolute text-white scale-0 peer-checked:scale-100 transition-transform left-1 pointer-events-none">
-                    <FaCheckCircle size={16} />
-                  </div>
-                </div>
-                <span className="text-sm font-black text-gray-700 uppercase tracking-tight group-hover:text-red-700 transition-colors">
-                  I Agree & Am Responsible
-                </span>
-             </label>
+              </div>
+              <span className="text-sm font-black text-gray-700 uppercase tracking-tight group-hover:text-red-700 transition-colors">
+                I Agree & Am Responsible
+              </span>
+            </label>
           </div>
 
           <div className="text-center">
@@ -443,21 +442,21 @@ function EmergencySos() {
                 </>
               ) : (
                 <>
-                  <FaExclamationTriangle /> SEND EMERGENCY 
+                  <FaExclamationTriangle /> SEND EMERGENCY
                 </>
               )}
             </button>
           </div>
-        </form> 
+        </form>
       </div>
 
-      
+
       {/* First Aid Information */}
       <div className="bg-white/80 backdrop-blur-sm rounded-xl shadow-md p-6 sm:p-8 mb-12 mt-10">
         <h2 className="text-2xl font-bold text-[#1b3a34] mb-6 flex items-center">
           <FaFirstAid className="mr-2 text-red-500" /> Pet First Aid Basics
         </h2>
-        
+
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div>
             <h3 className="text-lg font-medium text-[#1b3a34] mb-2">Bleeding</h3>
@@ -465,35 +464,35 @@ function EmergencySos() {
               Apply direct pressure with a clean cloth or gauze. If bleeding doesn't stop within 5 minutes, seek immediate veterinary care.
             </p>
           </div>
-          
+
           <div>
             <h3 className="text-lg font-medium text-[#1b3a34] mb-2">Choking</h3>
             <p className="text-gray-700 mb-2">
               If your pet can still breathe, cough, and is conscious, monitor them and get to a vet. If they're unconscious, open their mouth to look for objects and seek immediate help.
             </p>
           </div>
-          
+
           <div>
             <h3 className="text-lg font-medium text-[#1b3a34] mb-2">Seizures</h3>
             <p className="text-gray-700 mb-2">
               Keep your pet away from furniture, don't restrain them, and don't put anything in their mouth. Time the seizure and seek veterinary care immediately afterward.
             </p>
           </div>
-          
+
           <div>
             <h3 className="text-lg font-medium text-[#1b3a34] mb-2">Heatstroke</h3>
             <p className="text-gray-700 mb-2">
               Move your pet to a cool area, apply cool (not cold) water to their body, and offer small amounts of water to drink. Seek immediate veterinary care.
             </p>
           </div>
-          
+
           <div>
             <h3 className="text-lg font-medium text-[#1b3a34] mb-2">Poisoning</h3>
             <p className="text-gray-700 mb-2">
               Contact Pet Poison Helpline or ASPCA Animal Poison Control immediately. Do not induce vomiting unless instructed by a professional.
             </p>
           </div>
-          
+
           <div>
             <h3 className="text-lg font-medium text-[#1b3a34] mb-2">Broken Bones</h3>
             <p className="text-gray-700 mb-2">
@@ -501,23 +500,23 @@ function EmergencySos() {
             </p>
           </div>
         </div>
-        
+
         <div className="mt-6 p-4 bg-yellow-50 border-l-4 border-yellow-400 rounded-r-lg">
           <p className="text-yellow-700">
             <strong>Important:</strong> These first aid tips are not a substitute for professional veterinary care. Always seek immediate veterinary attention in emergency situations.
           </p>
         </div>
       </div>
-      
+
       {/* Transportation Tips */}
       <div className="bg-white/80 backdrop-blur-sm rounded-xl shadow-md p-6 sm:p-8">
         <h2 className="text-2xl font-bold text-[#1b3a34] mb-6 flex items-center">
           <FaCarAlt className="mr-2 text-red-500" /> Emergency Transportation Tips
         </h2>
-        
+
         <div className="space-y-6">
           <div>
-            <h3 className="text-lg font-medium text-[#1b3a34] mb-2 font-bold uppercase tracking-tight">Preparing for Transport</h3>
+            <h3 className="text-lg  text-[#1b3a34] mb-2 font-bold uppercase tracking-tight">Preparing for Transport</h3>
             <ul className="list-disc pl-5 text-gray-700 space-y-1 text-sm sm:text-base">
               <li>Call the emergency clinic to let them know you're coming</li>
               <li>Keep your pet as still as possible during transport</li>
@@ -525,10 +524,10 @@ function EmergencySos() {
               <li>For larger dogs, use a makeshift stretcher (board, blanket, etc.) if they can't walk</li>
             </ul>
           </div>
-          
+
           <div className='flex flex-col sm:flex-row items-center justify-between gap-6'>
             <div className="flex-grow">
-              <h3 className="text-lg font-medium text-[#1b3a34] mb-2 font-bold uppercase tracking-tight">During Transport</h3>
+              <h3 className="text-lg text-[#1b3a34] mb-2 font-bold uppercase tracking-tight">During Transport</h3>
               <ul className="list-disc pl-5 text-gray-700 space-y-1 text-sm sm:text-base">
                 <li>Drive carefully and avoid sudden stops or turns</li>
                 <li>Have someone else drive while you monitor your pet if possible</li>
@@ -537,12 +536,12 @@ function EmergencySos() {
               </ul>
             </div>
             <div className="shrink-0">
-              <Image src={'/love.png'} alt="dog" width={400} height={400} className="w-48 sm:w-64 h-auto drop-shadow-xl"/>
+              <Image src={'/love.png'} alt="dog" width={400} height={400} className="w-48 sm:w-64 h-auto drop-shadow-xl" />
             </div>
           </div>
-          
+
           <div>
-            <h3 className="text-lg font-medium text-[#1b3a34] mb-2 font-bold uppercase tracking-tight">What to Bring</h3>
+            <h3 className="text-lg text-[#1b3a34] mb-2 font-bold uppercase tracking-tight">What to Bring</h3>
             <ul className="list-disc pl-5 text-gray-700 space-y-1 text-sm sm:text-base">
               <li>Your pet's medical records if readily available</li>
               <li>Information about any medications your pet is taking</li>
@@ -567,15 +566,15 @@ function EmergencySos() {
             <div>
               <p className="text-red-800 font-extrabold uppercase tracking-tight">Account Restricted</p>
               <p className="text-red-600 text-sm">
-                Your emergency access is limited. 
-                {sosHistory[0].userStatus.blockedUntil === '9999-12-31T23:59:59.999Z' 
-                  ? ' This restriction is permanent.' 
+                Your emergency access is limited.
+                {sosHistory[0].userStatus.blockedUntil === '9999-12-31T23:59:59.999Z'
+                  ? ' This restriction is permanent.'
                   : ` Re-opens after ${new Date(sosHistory[0].userStatus.blockedUntil).toLocaleDateString()}.`}
               </p>
             </div>
           </div>
         )}
-        
+
         {loadingHistory ? (
           <div className="flex justify-center py-8">
             <FaSpinner className="animate-spin text-3xl text-[#1b3a34]" />
@@ -622,9 +621,9 @@ function EmergencySos() {
                       </div>
                       {sos.imageUrl && (
                         <div className="flex-shrink-0">
-                          <img 
-                            src={sos.imageUrl} 
-                            alt="Emergency Attachment" 
+                          <img
+                            src={sos.imageUrl}
+                            alt="Emergency Attachment"
                             className="w-full md:w-48 h-32 object-cover rounded-2xl border-4 border-white shadow-xl group-hover:scale-105 transition-transform cursor-pointer"
                             onClick={() => window.open(sos.imageUrl, '_blank')}
                           />
